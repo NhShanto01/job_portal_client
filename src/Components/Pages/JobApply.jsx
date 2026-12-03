@@ -1,62 +1,24 @@
-import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import useAuth from '../../Hooks/useAuth';
-import Swal from 'sweetalert2'
+import Swal from 'sweetalert2';
+import useAxiosSecure from '../../Hooks/useAxiosSecure';
+import { toast } from '../../utils/format';
 
 const JobApply = () => {
     const { id } = useParams();
-    const { user } = useAuth();
     const navigate = useNavigate();
+    const axiosSecure = useAxiosSecure();
 
-
-    const submitApplication = (e) => {
+    const submitApplication = async (e) => {
         e.preventDefault();
-        const form = e.target;
-        const linkedin = form.linkedin.value;
-        const github = form.github.value;
-        const resume = form.resume.value;
-
-
-        const applicationData = {
-            jobId: id,
-            applicantEmail: user.email,
-            linkedin,
-            github,
-            resume
+        const data = Object.fromEntries(new FormData(e.target));
+        try {
+            await axiosSecure.post('/job-applications', { jobId: id, ...data });
+            Swal.fire(toast('success', 'Your application has been submitted'));
+            navigate('/dashboard/myApplications');
+        } catch (error) {
+            Swal.fire(toast('error', error.response?.data?.message || 'Something went wrong!'));
         }
-
-        fetch('http://localhost:5000/job-applications', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(applicationData),
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    Swal.fire({
-                        position: "top-end",
-                        icon: "success",
-                        title: "Your application has been submitted",
-                        showConfirmButton: false,
-                        timer: 1500
-                    });
-                    form.reset();
-                } else {
-                    Swal.fire({
-                        position: "top-end",
-                        icon: "error",
-                        title: "Something went wrong!",
-                        showConfirmButton: false,
-                        timer: 1500
-                    });
-                    navigate('/myApplications');
-                }
-            }).catch(error => {
-                console.error('Error submitting application:', error);
-            })
-    }
+    };
 
     return (
         <div>

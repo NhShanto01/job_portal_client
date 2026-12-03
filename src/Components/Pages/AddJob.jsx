@@ -1,57 +1,33 @@
-import React from 'react';
 import Swal from 'sweetalert2';
 import useAuth from '../../Hooks/useAuth';
+import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { CATEGORIES, toast } from '../../utils/format';
 
 const AddJob = () => {
-
     const { user } = useAuth();
     const navigate = useNavigate();
+    const axiosSecure = useAxiosSecure();
+    const queryClient = useQueryClient();
 
-    const handleAddJob = (e) => {
+    const handleAddJob = async (e) => {
         e.preventDefault();
-        const formData = new FormData(e.target);
-        const initialData = Object.fromEntries(formData.entries());
-        const { min, max, currency, ...newJob } = initialData;
-        newJob.salaryRange = {
-            min: Number(min),
-            max: Number(max),
-            currency
-        };
-
-        // newJob.salaryRange = { min, max, currency }
+        const { min, max, currency, ...newJob } = Object.fromEntries(new FormData(e.target));
+        newJob.salaryRange = { min: Number(min), max: Number(max), currency };
         newJob.requirements = newJob.requirements.split('\n');
         newJob.responsibilities = newJob.responsibilities.split('\n');
 
-        console.log(newJob);
-        fetch('http://localhost:5000/jobs', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(newJob),
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data.insertedId) {
-                    Swal.fire({
-                        position: "top-end",
-                        icon: "success",
-                        title: "Job Has Been Added",
-                        showConfirmButton: false,
-                        timer: 1500
-                    });
-                    navigate('/myPostedJobs');
-                    e.target.reset();
-                }
-            })
-            .catch(error => {
-                console.error('Error adding job:', error);
-            });
+        try {
+            await axiosSecure.post('/jobs', newJob);
+            queryClient.invalidateQueries({ queryKey: ['/jobs'] });
+            Swal.fire(toast('success', 'Job Has Been Added'));
+            navigate('/dashboard/myPostedJobs');
+        } catch (error) {
+            Swal.fire(toast('error', error.response?.data?.message || 'Could not add the job'));
+        }
+    };
 
-
-
-    }
     return (
         <div>
             <h1 className='text-center mt-6 text-3xl font-bold'>Add a New Job</h1>
@@ -77,20 +53,16 @@ const AddJob = () => {
                         <fieldset className="fieldset p-4">
                             {/* Job Field */}
                             <label className="label">Job Field</label>
-                            <select defaultValue="Pick a Job Field" className="select -2" name="category" required>
-                                <option disabled={true}>Pick a Job Field</option>
-                                <option>Engineering</option>
-                                <option>Marketing</option>
-                                <option>Finance</option>
-                                <option>Development</option>
-                                <option>Designer</option>
+                            <select defaultValue="" className="select -2" name="category" required>
+                                <option value="" disabled>Pick a Job Field</option>
+                                {CATEGORIES.map(item => <option key={item}>{item}</option>)}
                             </select>
                         </fieldset>
                         <fieldset className="fieldset p-4">
                             {/* Job Type */}
                             <label className="label">Job Type</label>
-                            <select defaultValue="Pick a Job Type" className="select -2" name="jobType" required>
-                                <option disabled={true}>Pick a Job Type</option>
+                            <select defaultValue="" className="select -2" name="jobType" required>
+                                <option value="" disabled>Pick a Job Type</option>
                                 <option>Full-Time</option>
                                 <option>Intern</option>
                                 <option>Remote</option>
@@ -144,8 +116,8 @@ const AddJob = () => {
                             <input type="number" name="max" className="input" placeholder="Max" required />
                         </div>
                         <div>
-                            <select defaultValue="Pick a Currency" className="select -2" name="currency" required>
-                                <option disabled={true}>Pick a Currency</option>
+                            <select defaultValue="" className="select -2" name="currency" required>
+                                <option value="" disabled>Pick a Currency</option>
                                 <option>BDT</option>
                                 <option>USD</option>
                                 <option>EUR</option>

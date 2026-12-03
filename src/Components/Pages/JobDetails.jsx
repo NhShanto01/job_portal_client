@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link, useLoaderData } from 'react-router-dom';
+import useAuth from '../../Hooks/useAuth';
+import { formatSalary } from '../../utils/format';
 
 const JobDetails = () => {
+    const { user } = useAuth();
     const {
         _id,
         title,
@@ -76,7 +79,7 @@ const JobDetails = () => {
             <div className="grid md:grid-cols-2 gap-6 mt-8">
                 <div className="p-4 bg-blue-50 rounded-lg">
                     <h3 className="text-lg font-semibold">Salary Range</h3>
-                    <p className="text-gray-700 mt-1">Salary:{salaryRange.min} - {salaryRange.max} {salaryRange.currency}</p>
+                    <p className="text-gray-700 mt-1">Salary: {formatSalary(salaryRange)}</p>
                 </div>
                 <div className="p-4 bg-green-50 rounded-lg">
                     <h3 className="text-lg font-semibold">HR Contact</h3>
@@ -86,13 +89,13 @@ const JobDetails = () => {
             </div>
             {/* Apply Button */}
             <div className="mt-8">
-                {/* <Link to="/jobApply"  */}
-                {/* <Link to={`/jobApply/${_id}`}  */}
-                <Link to={`/jobApply/${_id}`} className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
-                    Apply Now
-                </Link>
-
-
+                {user?.role === 'Candidate' ? (
+                    <Link to={`/jobApply/${_id}`} className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        Apply Now
+                    </Link>
+                ) : (
+                    <p className="text-gray-500">Only candidate accounts can apply.</p>
+                )}
             </div>
         </div >
     );

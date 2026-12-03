@@ -1,135 +1,66 @@
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth';
 import AuthContext from './AuthContext';
 import auth from '../firebase/firebase.init';
-import { createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth';
-import axios from 'axios';
+import { secureApi } from '../api/client';
 
 const googleProvider = new GoogleAuthProvider();
 
 const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    // name, photo and role typed into the register form
+    const newProfile = useRef(null);
 
-    // Function to create a new user
-    const createUser = (email, password) => {
-        setLoading(true);
-        return createUserWithEmailAndPassword(auth, email, password);
-    };
+    const createUser = useCallback(async (email, password, profile) => {
+        newProfile.current = profile;
+        try {
+            return await createUserWithEmailAndPassword(auth, email, password);
+        } catch (error) {
+            newProfile.current = null;
+            throw error;
+        }
+    }, []);
 
-    // Function to sign in an existing user
-    const loginUser = (email, password) => {
-        setLoading(true);
-        return signInWithEmailAndPassword(auth, email, password);
-    };
-
-    const loginWithGoogle = () => {
-        setLoading(true);
-        return signInWithPopup(auth, googleProvider);
-    }
-
-    // Function to log out the user
-    const logOutUser = () => {
-        setLoading(true);
-        return signOut(auth);
-    }
-
-    const updateUserProfile = (name, photo, role) => {
-        return updateProfile(auth.currentUser, {
-            displayName: name, photoURL: photo, role: role
-        });
-    }
-
-    // Capture the authentication state
-    // useEffect(() => {
-    //     const unsubscribe = onAuthStateChanged(auth, currentUser => {
-    //         setUser(currentUser);
-    //         console.log('State Captured:', currentUser?.email);
-
-    //         if (currentUser?.email) {
-    //             const user = { email: currentUser.email };
-    //             axios.post('http://localhost:5000/jwt', user, { withCredentials: true })
-    //                 .then(res => {
-    //                     console.log('Login Token:', res.data);
-    //                     setLoading(false);
-    //                 })
-    //         }
-    //         else {
-    //             axios.post('http://localhost:5000/logout', {}, { withCredentials: true })
-    //                 .then(res => {
-    //                     console.log('logout:', res.data);
-    //                     setLoading(false);
-    //                 })
-
-    //         }
-
-    //     })
-    //     return () => {
-    //         unsubscribe();
-    //     }
-    // });
-
+    const loginUser = useCallback((email, password) => signInWithEmailAndPassword(auth, email, password), []);
+    const loginWithGoogle = useCallback(() => signInWithPopup(auth, googleProvider), []);
+    const resetPassword = useCallback((email) => sendPasswordResetEmail(auth, email), []);
+    const logOutUser = useCallback(() => signOut(auth), []);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             setLoading(true);
 
-            if (currentUser?.email) {
-                try {
-                    // Fetch user data from your backend (including role)
-                    const res = await axios.get(`http://localhost:5000/users/${currentUser.email}`);
-                    const dbUser = res.data.user;
-
-                    // ✅ Enrich Firebase user with role
-                    const enrichedUser = {
-                        ...currentUser,
-                        role: dbUser?.role || 'candidate', // fallback role
-                    };
-
-                    setUser(enrichedUser);
-
-                    // Set JWT cookie
-                    await axios.post(
-                        'http://localhost:5000/jwt',
-                        { email: currentUser.email },
-                        { withCredentials: true }
-                    );
-                } catch (error) {
-                    console.error('Failed to fetch user data:', error);
-                    // Still log in user, but without role
-                    setUser({ ...currentUser, role: 'candidate' });
-                }
-            } else {
-                // No user logged in
+            if (!currentUser) {
                 setUser(null);
-
-                // Clear JWT cookie
-                try {
-                    await axios.post('http://localhost:5000/logout', {}, { withCredentials: true });
-                } catch (err) {
-                    console.error('Logout cleanup failed:', err);
-                }
+                await secureApi.post('/logout').catch(error => console.error('Logout cleanup failed:', error));
+                setLoading(false);
+                return;
             }
 
-            // ✅ Always end loading
+            const profile = newProfile.current;
+            newProfile.current = null;
+            const name = profile?.name || currentUser.displayName || '';
+            const photoURL = profile?.photoURL || currentUser.photoURL || '';
+            const signedIn = { uid: currentUser.uid, email: currentUser.email, displayName: name, photoURL };
+
+            try {
+                if (profile) await updateProfile(currentUser, { displayName: name, photoURL });
+                // 1. get the server login cookie, 2. load (or create) the stored profile
+                await secureApi.post('/jwt', { idToken: await currentUser.getIdToken() });
+                const res = await secureApi.post('/users', { name, photoURL, role: profile?.role });
+                setUser({ ...signedIn, role: res.data.user.role });
+            } catch (error) {
+                console.error('Could not load the account from the server:', error);
+                setUser({ ...signedIn, role: null });
+            }
             setLoading(false);
         });
 
-        return () => unsubscribe();
+        return unsubscribe;
     }, []);
 
-    
-    const authInfo = {
-        user,
-        loading,
-        createUser,
-        loginUser,
-        loginWithGoogle,
-        logOutUser,
-        updateUserProfile,
-        setUser: setUser,
-    };
-    // console.log(setUser);
-
+    const authInfo = { user, loading, createUser, loginUser, loginWithGoogle, resetPassword, logOutUser };
 
     return (
         <AuthContext.Provider value={authInfo}>

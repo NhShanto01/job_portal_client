@@ -3,7 +3,6 @@ import AuthContext from '../../Context/AuthContext';
 
 const Profile = () => {
     const { user } = useContext(AuthContext);
-    console.log('Profile User:', user);
     return (
         <>
             <div>
@@ -24,7 +23,7 @@ const Profile = () => {
                                     />
                                 ) : (
                                     <div className="w-10 h-10 flex items-center justify-center rounded-full bg-gray-500 text-white font-bold">
-                                        {user.name?.substring(0, 2).toUpperCase()}
+                                        {user.displayName?.substring(0, 2).toUpperCase()}
                                     </div>
                                 )}
                                 <div>

@@ -2,10 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import Swal from 'sweetalert2';
+import useAuth from '../../Hooks/useAuth';
 
 
 const AllUsers = () => {
     const axiosSecure = useAxiosSecure();
+    const { user: currentUser } = useAuth();
 
     const { data: users = [],refetch } = useQuery({
         queryKey: ['users'],
@@ -37,16 +39,16 @@ const AllUsers = () => {
                             refetch();
                             Swal.fire({
                                 title: "Deleted!",
-                                text: "Your Coffee has been deleted.",
+                                text: "The user has been deleted.",
                                 icon: "success"
                             });
 
                         } else {
-                            alert('Failed to delete application.');
+                            alert('Failed to delete the user.');
                         }
                     })
                     .catch(err => {
-                        console.error('Error deleting application:', err);
+                        console.error('Error deleting user:', err);
                         alert('Something went wrong. Try again later.');
                     });
             }
@@ -110,6 +112,7 @@ const AllUsers = () => {
                                     </td>
                                     <th>
                                         <button
+                                            disabled={user.email === currentUser.email}
                                             onClick={() => handleDeleteUser(user)}
                                             className="btn btn-error btn-xs">Delete</button>
                                     </th>

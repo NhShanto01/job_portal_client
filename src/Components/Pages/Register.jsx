@@ -1,70 +1,31 @@
 import Lottie from 'lottie-react';
 import regLottieData from '../../assets/lottie/register.json';
-import { useContext } from 'react';
-import AuthContext from '../../Context/AuthContext';
 import SocialAuth from './SocialAuth';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
-import useAxiosPublic from '../../Hooks/useAxiosPublic';
+import useAuth from '../../Hooks/useAuth';
+import { toast } from '../../utils/format';
 
 const Register = () => {
-
-    const { createUser, updateUserProfile } = useContext(AuthContext);
+    const { createUser } = useAuth();
     const navigate = useNavigate();
-    const axiosPublic = useAxiosPublic();
 
-    const handleRegister = (e) => {
+    const handleRegister = async (e) => {
         e.preventDefault();
-        const form = e.target;
-        const name = form.name.value;
-        const photoURL = form.photoURL.value;
-        const email = form.email.value;
-        const password = form.password.value;
-        const role = form.role.value;
+        const { name, photoURL, email, password, role } = Object.fromEntries(new FormData(e.target));
 
-        // Simple password validation
-        const passwordRegex = /^(?=.*[A-Z])(?=.*\d).{6,}$/;
-
-        if (!passwordRegex.test(password)) {
-            alert("Password must be at least 6 characters long, contain one uppercase letter, and one number.");
+        if (!/^(?=.*[A-Z])(?=.*\d).{6,}$/.test(password)) {
+            Swal.fire({ icon: 'warning', title: 'Weak password', text: 'Use at least 6 characters with one uppercase letter and one number.' });
             return;
         }
 
-        createUser(email, password)
-            .then(result => {
-                console.log('User created:', result.user);
-                updateUserProfile(name, photoURL)
-                    .then(() => {
-                        const userInfo = {
-                            name: name,
-                            email: email,
-                            photoURL: photoURL,
-                            role: role,
-                        }
-                        axiosPublic.post('/users', userInfo)
-                            .then(res => {
-                                if (res.data.insertedId) {
-                                    console.log('User info saved:', res.data);
-                                    form.reset(); // Reset the form after successful registration
-                                    Swal.fire({
-                                        position: "top-end",
-                                        icon: "success",
-                                        title: "Registration successful!",
-                                        showConfirmButton: false,
-                                        timer: 1500
-                                    });
-                                    navigate('/')
-                                }
-                            })
-                    })
-
-            })
-            .catch(error => {
-                console.error('Error creating user:', error);
-                alert(error.message);
-            });
-
-        console.log('Email:', email, 'Password:', password, 'Role:', role);
+        try {
+            await createUser(email, password, { name, photoURL, role });
+            Swal.fire(toast('success', 'Registration successful!'));
+            navigate('/');
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Registration failed', text: error.message });
+        }
     };
 
     return (
@@ -94,10 +55,10 @@ const Register = () => {
                                 <label>Recruiter</label>
                             </div>
 
-                            <div><a className="link link-hover">Forgot password?</a></div>
-                            <button className="btn btn-neutral mt-4">Register</button>
+                                                        <button className="btn btn-neutral mt-4">Register</button>
                         </form>
                         <SocialAuth />
+                        <p className="text-xs text-gray-500 text-center">Google sign-up creates a Candidate account.</p>
                     </div>
                 </div>
             </div>

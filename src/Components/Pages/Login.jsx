@@ -1,69 +1,39 @@
-import React, { useContext, useState } from 'react';
+import { useRef } from 'react';
 import Lottie from 'lottie-react';
 import loginLottieData from '../../assets/lottie/login.json';
-import AuthContext from '../../Context/AuthContext';
 import SocialAuth from './SocialAuth';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
-import useAxiosPublic from '../../Hooks/useAxiosPublic';
+import useAuth from '../../Hooks/useAuth';
+import { toast } from '../../utils/format';
 
 const Login = () => {
-
-    const { loginUser, setUser } = useContext(AuthContext);
+    const { loginUser, resetPassword } = useAuth();
     const navigate = useNavigate();
-    const location = useLocation();
-    const form = location.state || '/';
-    const axiosPublic = useAxiosPublic();
-    const [loggedUser, setLoggedUser] = useState(null);
-    console.log('Form location:', form);
-    console.log('Logged user:', loggedUser);
+    const from = useLocation().state || '/';
+    const emailRef = useRef(null);
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
-        const form = e.target;
-        const email = form.email.value;
-        const password = form.password.value;
+        const { email, password } = Object.fromEntries(new FormData(e.target));
+        try {
+            await loginUser(email, password);
+            Swal.fire(toast('success', 'Login Successfully!'));
+            navigate(from, { replace: true });
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Login failed', text: error.message });
+        }
+    };
 
-        // start
-        // In your login component
-       loginUser(email, password)
-        .then(result => {
-            setLoggedUser(result.user);
-            // Use result.user directly
-            return axiosPublic.get(`/users/${result.user.email}`).then(response => ({
-            user: result.user,
-            dbData: response.data
-            }));
-        })
-        .then(({ user, dbData }) => {
-            if (dbData.success) {
-            const completeUserData = {
-                ...user,
-                role: dbData.user.role
-            };
-            console.log('Complete User Data:', completeUserData);
-            setUser(completeUserData);
-            
-            Swal.fire({
-                position: "top-end",
-                icon: "success",
-                title: "Login Successfully!",
-                showConfirmButton: false,
-                timer: 1500
-            });
-            navigate('/');
-            form.reset();
-            } else {
-            throw new Error('User data not found in database');
-            }
-        })
-        .catch(error => {
-            console.error('Error logging in:', error);
-            alert(error.message);
-        });
-        // end
-
-        console.log('Email:', email, 'Password:', password);
+    const handleForgotPassword = async () => {
+        const email = emailRef.current.value;
+        if (!email) return Swal.fire({ icon: 'info', title: 'Type your email first' });
+        try {
+            await resetPassword(email);
+            Swal.fire({ icon: 'success', title: 'Check your email', text: 'If an account exists, a reset link has been sent.' });
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Could not send the email', text: error.message });
+        }
     };
 
     return (
@@ -77,10 +47,10 @@ const Login = () => {
                     <div className="card-body">
                         <form onSubmit={handleLogin} className="fieldset">
                             <label className="label">Email</label>
-                            <input type="email" name="email" className="input" placeholder="Email" required />
+                            <input ref={emailRef} type="email" name="email" className="input" placeholder="Email" required />
                             <label className="label">Password</label>
                             <input type="password" name="password" className="input" placeholder="Password" required />
-                            <div><a className="link link-hover">Forgot password?</a></div>
+                            <div><button type="button" onClick={handleForgotPassword} className="link link-hover">Forgot password?</button></div>
                             <button className="btn btn-neutral mt-4">Login</button>
                         </form>
                         <SocialAuth />

@@ -1,44 +1,28 @@
-import axios from 'axios';
-import React, { useEffect } from 'react';
-import useAuth from './useAuth';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-
-
-const axiosInstance = axios.create({
-    baseURL: 'http://localhost:5000',
-    withCredentials: true, // Include credentials for cross-origin requests
-});
+import { secureApi } from '../api/client';
+import useAuth from './useAuth';
 
 const useAxiosSecure = () => {
     const { logOutUser } = useAuth();
     const navigate = useNavigate();
 
     useEffect(() => {
-        axiosInstance.interceptors.response.use(
-            response => {
-                return response;
-            },
-            error => {
-                console.error('Response error:', error);
-
-                if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-                    logOutUser()
-                        .then(() => {
-                            console.log('User signed out due to unauthorized access');
-                            navigate('/login');
-                        })
-                        .catch(err => {
-                            console.error(err);
-                        });
+        const id = secureApi.interceptors.response.use(
+            response => response,
+            async error => {
+                // 401 means the login session is no longer valid
+                if (error.response?.status === 401) {
+                    await logOutUser();
+                    navigate('/login');
                 }
                 return Promise.reject(error);
             }
         );
-    }, [ logOutUser, navigate ]);
+        return () => secureApi.interceptors.response.eject(id);
+    }, [logOutUser, navigate]);
 
-        return axiosInstance;
+    return secureApi;
+};
 
-    };
-
-    export default useAxiosSecure;
+export default useAxiosSecure;

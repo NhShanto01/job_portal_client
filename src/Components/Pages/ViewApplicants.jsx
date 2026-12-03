@@ -1,83 +1,66 @@
-import React from 'react';
-import { useLoaderData } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import useAxiosSecure from '../../Hooks/useAxiosSecure';
+import ListState from '../Shared/ListState';
+import { toast } from '../../utils/format';
 
 const ViewApplicants = () => {
-    const applications = useLoaderData();
+    const { job_id } = useParams();
+    const axiosSecure = useAxiosSecure();
+    const { data: applications = [], isPending, isError, refetch } = useQuery({
+        queryKey: ['applicants', job_id],
+        queryFn: async () => (await axiosSecure.get(`/job-application/jobs/${job_id}`)).data,
+        retry: false,
+    });
 
-    const handleStatusUpdate = (id, e) => {
-        console.log(id, e.target.value);
-
-        const data = {
-            status: e.target.value
-        };
-        fetch(`http://localhost:5000/job-application/${id}`,{
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data) 
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.modifiedCount) {
-                    Swal.fire({
-                        position: "top-end",
-                        icon: "success",
-                        title: "Status Has Been Updated",
-                        showConfirmButton: false,
-                        timer: 1500
-                    });
-                    
-                }
-        })
-    }
-    
-
+    const handleStatusUpdate = async (id, status) => {
+        try {
+            await axiosSecure.patch(`/job-application/${id}`, { status });
+            refetch();
+            Swal.fire(toast('success', 'Status Has Been Updated'));
+        } catch {
+            Swal.fire(toast('error', 'Could not update the status'));
+        }
+    };
 
     return (
         <div className="container mx-auto p-4 mb-8">
-            <h2 className="text-3xl text-center my-4 font-semibold mb-4">All Applicants</h2>
+            <h2 className="text-3xl text-center font-semibold my-4">All Applicants</h2>
+            <Link to="/dashboard/myPostedJobs" className="link">← My Posted Jobs</Link>
+            <ListState isPending={isPending} isError={isError} isEmpty={!applications.length} emptyText="No one has applied yet." />
             <div className="overflow-x-auto">
                 <table className="table">
-                    {/* head */}
                     <thead>
-                        <tr>
-                            <th></th>
-                            <th>Applicant Email</th>
-                            {/* <th>Status</th> */}
-                            <th>Update Status</th>
-                        </tr>
+                        <tr><th></th><th>Applicant Email</th><th>Links</th><th>Update Status</th></tr>
                     </thead>
                     <tbody>
-
-                        {
-                            applications.map((app, index) =>
-                                <tr key={app._id}>
-                                    <th>{index + 1}</th>
-                                    <td>{app.applicantEmail}</td>
-                                    {/* <td>
-                                        <button className="btn btn-link btn-accent">View Resume</button>
-                                    </td> */}
-                                    <td>
-                                        <select 
-                                        onChange={(e) => handleStatusUpdate(app._id, e)}
-                                        defaultValue={app.status || 'Change Status'} className="select select-xs">
-                                            <option disabled={true}>Change Status</option>
-                                            <option>Under Review</option>
-                                            <option>Set Interview</option>
-                                            <option>Hired</option>
-                                            <option>Rejected</option>
-                                        </select>
-                                    </td>
-                                </tr>
-                            )
-                        }
-
+                        {applications.map((application, index) => (
+                            <tr key={application._id}>
+                                <th>{index + 1}</th>
+                                <td>{application.applicantEmail}</td>
+                                <td className="space-x-2">
+                                    {['resume', 'linkedin', 'github'].map(key => /^https?:\/\//i.test(application[key]) && (
+                                        <a key={key} href={application[key]} target="_blank" rel="noreferrer" className="link link-primary capitalize">{key}</a>
+                                    ))}
+                                </td>
+                                <td>
+                                    <select
+                                        onChange={(e) => handleStatusUpdate(application._id, e.target.value)}
+                                        value={application.status || ''}
+                                        className="select select-xs">
+                                        <option value="" disabled>Change Status</option>
+                                        <option>Under Review</option>
+                                        <option>Set Interview</option>
+                                        <option>Hired</option>
+                                        <option>Rejected</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             </div>
-
         </div>
     );
 };

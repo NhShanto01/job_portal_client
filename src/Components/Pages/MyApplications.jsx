@@ -1,138 +1,68 @@
-import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import Swal from 'sweetalert2';
-// import axios from 'axios';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import useAuth from '../../Hooks/useAuth';
+import ListState from '../Shared/ListState';
 
 const MyApplications = () => {
     const { user } = useAuth();
-    const [jobs, setJobs] = useState([]);
     const axiosSecure = useAxiosSecure();
 
-    useEffect(() => {
+    const { data: applications = [], isPending, isError, refetch } = useQuery({
+        queryKey: ['my-applications', user.email],
+        queryFn: async () => (await axiosSecure.get('/job-application', { params: { email: user.email } })).data,
+        retry: false,
+    });
 
-        // fetch(`http://localhost:5000/job-application?email=${user?.email}`)
-        //     .then(res => res.json())
-        //     .then(data => {
-        //         setJobs(data);
-        //     })
-        //     .catch(err => console.error('Error fetching applications:', err));
-
-        // axios.get(`http://localhost:5000/job-application?email=${user?.email}`, { withCredentials: true })
-        // .then(res => setJobs(res.data))
-
-        axiosSecure.get(`/job-application?email=${user.email}`)
-        .then(res => setJobs(res.data))
-
-    }, [user.email, axiosSecure]);
-
-    // Function to handle deletion of an application
-    const handleDelete = (id) => {
-        Swal.fire({
-            title: "Are you sure?",
+    const handleDelete = async (id) => {
+        const result = await Swal.fire({
+            title: 'Are you sure?',
             text: "You won't be able to revert this!",
-            icon: "warning",
+            icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes, delete it!"
-        }).then((result) => {
-            console.log(result.isConfirmed)
-            if (result.isConfirmed) {
-
-
-                fetch(`http://localhost:5000/job-application/${id}`, {
-                    method: 'DELETE',
-                })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.deletedCount > 0 || data.success) {
-                            Swal.fire({
-                                title: "Deleted!",
-                                text: "Your Coffee has been deleted.",
-                                icon: "success"
-                            });
-                            setJobs(prevJobs => prevJobs.filter(job => job._id !== id));
-
-                        } else {
-                            alert('Failed to delete application.');
-                        }
-                    })
-                    .catch(err => {
-                        console.error('Error deleting application:', err);
-                        alert('Something went wrong. Try again later.');
-                    });
-            }
+            confirmButtonText: 'Yes, delete it!',
         });
+        if (!result.isConfirmed) return;
+        try {
+            await axiosSecure.delete(`/job-application/${id}`);
+            refetch();
+            Swal.fire({ title: 'Deleted!', text: 'Your application has been deleted.', icon: 'success' });
+        } catch {
+            Swal.fire({ title: 'Could not delete', icon: 'error' });
+        }
     };
-
 
     return (
         <div>
-            <div>
-                <h1 className="text-2xl text-center my-4">My Applications  {jobs.length === 0 && (
-                    <div className="text-center text-gray-500 my-6">You have not applied to any jobs yet.</div>
-                )} </h1>
-            </div>
+            <h1 className="text-2xl text-center my-4">My Applications</h1>
+            <ListState isPending={isPending} isError={isError} isEmpty={!applications.length} emptyText="You have not applied to any jobs yet." />
             <div className="overflow-x-auto">
                 <table className="table">
-                    {/* head */}
                     <thead>
-                        <tr>
-                            <th>
-                                <label>
-                                    <input type="checkbox" className="checkbox" />
-                                </label>
-                            </th>
-                            <th>Name</th>
-                            <th>Job</th>
-                            <th>Deadline</th>
-                            <th></th>
-                        </tr>
+                        <tr><th>Company</th><th>Job</th><th>Deadline</th><th>Status</th><th></th></tr>
                     </thead>
                     <tbody>
-                        {/* row 1 */}
-                        {
-                            jobs.map(job => <tr key={job._id}>
-                                <th>
-                                    <label>
-                                        <input type="checkbox" className="checkbox" />
-                                    </label>
-                                </th>
+                        {applications.map(application => (
+                            <tr key={application._id}>
                                 <td>
                                     <div className="flex items-center gap-3">
-                                        <div className="avatar">
-                                            <div className="mask mask-squircle h-12 w-12">
-                                                <img
-                                                    src={job.company_logo}
-                                                    alt="Avatar Tailwind CSS Component" />
-                                            </div>
-                                        </div>
+                                        <img src={application.company_logo} alt="" className="mask mask-squircle h-12 w-12" />
                                         <div>
-                                            <div className="font-bold">{job.company}</div>
-                                            <div className="text-sm opacity-50">{job.location}</div>
+                                            <div className="font-bold">{application.company}</div>
+                                            <div className="text-sm opacity-50">{application.location}</div>
                                         </div>
                                     </div>
                                 </td>
-                                <td>
-                                    {job.title}
-
+                                <td>{application.title || 'Job no longer available'}</td>
+                                <td>{application.applicationDeadline}</td>
+                                <td><span className="badge badge-outline">{application.status || 'Submitted'}</span></td>
+                                <td className="whitespace-nowrap">
+                                    {application.title && <Link to={`/jobs/${application.jobId}`} className="btn btn-ghost btn-xs">Details</Link>}
+                                    <button className="btn btn-error btn-xs" onClick={() => handleDelete(application._id)}>Delete</button>
                                 </td>
-                                <td>{job.applicationDeadline}</td>
-                                <th>
-                                    <Link to={`/jobs/${job.jobId}`}>
-                                        <button className="btn btn-ghost btn-xs">Details</button>
-                                    </Link>
-                                    <button
-                                        className="btn btn-error btn-xs"
-                                        onClick={() => handleDelete(job._id)}
-                                    >
-                                        Delete
-                                    </button>
-                                </th>
-                            </tr>)
-                        }
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             </div>

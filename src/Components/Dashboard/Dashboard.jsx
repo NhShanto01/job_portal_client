@@ -36,9 +36,9 @@ const Dashboard = () => {
     }`;
 
   return (
-    <div className="flex ">
+    <div className="flex flex-col md:flex-row">
       {/* Dashboard Sidebar */}
-      <div className="w-64 min-h-screen bg-blue-900 flex flex-col">
+      <div className="w-full md:w-64 md:min-h-screen bg-blue-900 flex flex-col">
         {/* Sidebar Menu */}
         <ul className="menu p-4 flex-grow">
           {/* Admin Routes */}
@@ -131,7 +131,10 @@ const Dashboard = () => {
 
 
       {/* Dashboard Content */}
-      <div className="flex-1 p-4">
+      <div className="flex-1 min-w-0 p-4">
+        {!userRole && (
+          <p className="alert alert-warning mb-4">Could not load your account from the server. Check that it is running, then reload.</p>
+        )}
         <Outlet />
       </div>
     </div>

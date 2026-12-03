@@ -7,7 +7,6 @@ import { IoMdExit } from 'react-icons/io';
 const Navbar = () => {
 
     const { user, logOutUser } = useContext(AuthContext);
-    console.log("User object:", user);
 
     const handleLogout = () => {
         logOutUser()

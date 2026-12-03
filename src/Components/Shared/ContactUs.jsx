@@ -1,6 +1,14 @@
 import React from "react";
 
 const ContactUs = () => {
+  // there is no mail service yet, so the message opens in the visitor's email app
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const { name, email, message } = Object.fromEntries(new FormData(e.target));
+    const body = encodeURIComponent(`${message}\n\nFrom: ${name} (${email})`);
+    window.location.href = `mailto:support@jobfinder.com?subject=Job%20Finder%20message&body=${body}`;
+  };
+
   return (
     <div className="min-h-screen bg-base-100 flex flex-col items-center justify-center p-8">
       <div className="max-w-3xl w-full card shadow-xl bg-base-200 p-8">
@@ -9,13 +17,14 @@ const ContactUs = () => {
           Have questions or feedback? Get in touch with us using the form below.
         </p>
 
-        <form className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="label">
               <span className="label-text font-semibold">Full Name</span>
             </label>
             <input
               type="text"
+              name="name"
               placeholder="Enter your name"
               className="input input-bordered w-full"
               required
@@ -28,6 +37,7 @@ const ContactUs = () => {
             </label>
             <input
               type="email"
+              name="email"
               placeholder="Enter your email"
               className="input input-bordered w-full"
               required
@@ -39,6 +49,7 @@ const ContactUs = () => {
               <span className="label-text font-semibold">Message</span>
             </label>
             <textarea
+              name="message"
               className="textarea textarea-bordered w-full"
               placeholder="Write your message here..."
               rows="5"

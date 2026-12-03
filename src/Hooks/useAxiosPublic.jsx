@@ -1,12 +1,5 @@
-import axios from 'axios';
-import React from 'react';
+import { publicApi } from '../api/client';
 
-const axiosPublic = axios.create ({
-    baseURL: 'http://localhost:5000',
-})
-
-const useAxiosPublic = () => {
-    return axiosPublic;
-};
+const useAxiosPublic = () => publicApi;
 
 export default useAxiosPublic;

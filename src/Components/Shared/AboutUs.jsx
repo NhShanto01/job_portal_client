@@ -1,6 +1,6 @@
 // src/Pages/AboutUs.jsx
 import React from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Briefcase, Users, Rocket } from "lucide-react";
 
 const AboutUs = () => {

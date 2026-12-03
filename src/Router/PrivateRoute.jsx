@@ -1,18 +1,21 @@
-import React, { useContext } from 'react';
-import AuthContext from '../Context/AuthContext';
 import { Navigate, useLocation } from 'react-router-dom';
+import useAuth from '../Hooks/useAuth';
 
-const PrivateRoute = ({children}) => {
-    const {user,loading} = useContext(AuthContext);
+// roles is optional. Without it any signed-in user may enter.
+const PrivateRoute = ({ children, roles }) => {
+    const { user, loading } = useAuth();
     const location = useLocation();
-    console.log(location);
-    if (user){
-        return children;
-    } 
-    if (loading){
-        return <span className="loading loading-ring loading-xl mx-auto"></span>;
-    } 
-    return <Navigate to="/login" state={location?.pathname} />
+
+    if (loading) {
+        return <div className="text-center my-16"><span className="loading loading-ring loading-xl"></span></div>;
+    }
+    if (!user) {
+        return <Navigate to="/login" state={location.pathname} replace />;
+    }
+    if (roles && !roles.includes(user.role)) {
+        return <p className="text-center text-error my-16">You do not have access to this page.</p>;
+    }
+    return children;
 };
 
 export default PrivateRoute;
