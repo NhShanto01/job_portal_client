@@ -18,6 +18,7 @@ import Profile from '../Components/Dashboard/Profile';
 import AboutUs from '../Components/Shared/AboutUs';
 import ContactUs from '../Components/Shared/ContactUs';
 import AllBlogs from '../Components/Pages/AllBlogs';
+import ResumeBuilder from '../Components/Resume/ResumeBuilder';
 import ForgotPassword from '../Components/Pages/ForgotPassword';
 import { publicApi } from '../api/client';
 
@@ -54,6 +55,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Profile /> },
       { path: 'all-users', element: only('Admin', <AllUsers />) },
+      { path: 'resume', element: only('Candidate', <ResumeBuilder />) },
       { path: 'myApplications', element: only('Candidate', <MyApplications />) },
       { path: 'addJob', element: only('Recruiter', <AddJob />) },
       { path: 'myPostedJobs', element: only('Recruiter', <MyPostedJobs />) },

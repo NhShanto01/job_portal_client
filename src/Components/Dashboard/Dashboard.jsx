@@ -66,6 +66,11 @@ const Dashboard = () => {
                 </NavLink>
               </li>
               <li className="my-2">
+                <NavLink to="/dashboard/resume" className={linkClass}>
+                  Resume Builder
+                </NavLink>
+              </li>
+              <li className="my-2">
                 <NavLink to="/dashboard/myApplications" className={linkClass}>
                   My Applications
                 </NavLink>

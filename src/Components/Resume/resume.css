@@ -1,0 +1,43 @@
+/* an A4 page at 96 dpi */
+.resume-page {
+    width: 794px;
+    min-height: 1122px;
+    background: #fff;
+    color: #1f2937;
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.resume-print {
+    display: none;
+}
+
+@page resume {
+    size: A4;
+    margin: 0;
+}
+
+@media print {
+    body:has(> .resume-print) > *:not(.resume-print) {
+        display: none !important;
+    }
+
+    .resume-print {
+        display: block;
+        page: resume;
+    }
+
+    .resume-print * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* keep the page padding on every sheet when the resume runs long */
+    .resume-print .resume-page,
+    .resume-print .resume-page aside,
+    .resume-print .resume-page main {
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+}

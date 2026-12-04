@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import AuthContext from '../../Context/AuthContext';
 import logo from '../../assets/job-logo.png'
 import { IoMdExit } from 'react-icons/io';
+import Avatar from './Avatar';
 
 const Navbar = () => {
 
@@ -27,23 +28,11 @@ const Navbar = () => {
                 <NavLink to="/all-jobs">All Jobs</NavLink>
             </li>
             <li>
-                <NavLink to="/dashboard">Dashboard</NavLink>
-            </li>
-            <li>
                 <NavLink to="/about">About Us</NavLink>
             </li>
             <li>
                 <NavLink to="/contact-us">Contact Us</NavLink>
             </li>
-            {/* <li>
-                <NavLink to="/addJob">Add Job</NavLink>
-            </li>
-            <li>
-                <NavLink to="/myPostedJobs">My Posted Jobs</NavLink>
-            </li>
-            <li>
-                <NavLink to="/myApplications">My Application</NavLink>
-            </li> */}
         </>
 
     return (
@@ -72,24 +61,11 @@ const Navbar = () => {
             <div className="navbar-end">
                 {
                     user ? <>
-                        <div className='flex items-center mr-2 border-2 rounded-md p-1'>
-                            <span className=" mr-2 font-bold">{user.displayName}</span>
-                            {user.photoURL ? (
-                                <img
-                                    src={user.photoURL}
-                                    alt="Avatar"
-                                    className="w-10 h-10 rounded-full object-cover"
-                                    onError={(e) => {
-                                        e.currentTarget.onerror = null; // Prevent infinite loop
-                                        e.currentTarget.src = ""; // Remove src to fallback into text avatar
-                                    }}
-                                />
-                            ) : (
-                                <div className="w-10 h-10 flex items-center justify-center rounded-full bg-gray-500 text-white font-bold">
-                                    {user.displayName?.substring(0, 2).toUpperCase()}
-                                </div>
-                            )}
-                        </div>
+                        <Link to="/dashboard" title="Open dashboard"
+                            className='flex items-center gap-2 mr-2 border-2 rounded-md p-1 hover:bg-blue-50'>
+                            <span className="hidden sm:inline font-bold max-w-40 truncate">{user.displayName || user.email}</span>
+                            <Avatar src={user.photoURL} name={user.displayName || user.email} />
+                        </Link>
 
                         <button onClick={handleLogout} className="btn btn-neutral">Logout
                             <IoMdExit />

@@ -3,6 +3,7 @@ import React from 'react';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import Swal from 'sweetalert2';
 import useAuth from '../../Hooks/useAuth';
+import Avatar from '../Shared/Avatar';
 
 
 const AllUsers = () => {
@@ -82,23 +83,7 @@ const AllUsers = () => {
                                         {index + 1}
                                     </th>
                                     <td className='flex items-center space-x-2'>
-                                        <div>
-                                            {user.photoURL ? (
-                                                <img
-                                                    src={user.photoURL}
-                                                    alt="Avatar"
-                                                    className="w-10 h-10 rounded-full object-cover"
-                                                    onError={(e) => {
-                                                        e.currentTarget.onerror = null; // Prevent infinite loop
-                                                        e.currentTarget.src = ""; // Remove src to fallback into text avatar
-                                                    }}
-                                                />
-                                            ) : (
-                                                <div className="w-10 h-10 flex items-center justify-center rounded-full bg-gray-500 text-white font-bold">
-                                                    {user.name?.substring(0, 2).toUpperCase()}
-                                                </div>
-                                            )}
-                                        </div>
+                                        <Avatar src={user.photoURL} name={user.name || user.email} />
                                         <div>
                                             {user.name}
                                         </div>

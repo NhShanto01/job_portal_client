@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import ListState from '../Shared/ListState';
 import { toast } from '../../utils/format';
+import { saveBlob } from '../../utils/resumeFile';
 
 const ViewApplicants = () => {
     const { job_id } = useParams();
@@ -13,6 +14,15 @@ const ViewApplicants = () => {
         queryFn: async () => (await axiosSecure.get(`/job-application/jobs/${job_id}`)).data,
         retry: false,
     });
+
+    const handleResume = async (application) => {
+        try {
+            const res = await axiosSecure.get(`/job-application/${application._id}/resume`, { responseType: 'blob' });
+            saveBlob(res.data, application.resumeName);
+        } catch {
+            Swal.fire(toast('error', 'Could not download the resume'));
+        }
+    };
 
     const handleStatusUpdate = async (id, status) => {
         try {
@@ -40,6 +50,12 @@ const ViewApplicants = () => {
                                 <th>{index + 1}</th>
                                 <td>{application.applicantEmail}</td>
                                 <td className="space-x-2">
+                                    {application.resumeName && (
+                                        <button type="button" onClick={() => handleResume(application)} title={application.resumeName} className="link link-primary">
+                                            Resume (PDF)
+                                        </button>
+                                    )}
+                                    {/* older applications saved the resume as a link */}
                                     {['resume', 'linkedin', 'github'].map(key => /^https?:\/\//i.test(application[key]) && (
                                         <a key={key} href={application[key]} target="_blank" rel="noreferrer" className="link link-primary capitalize">{key}</a>
                                     ))}

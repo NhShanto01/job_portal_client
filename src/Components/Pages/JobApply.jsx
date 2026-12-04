@@ -1,42 +1,107 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import { FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { toast } from '../../utils/format';
+import { LINK_RULES } from '../../utils/links';
+import { readResume } from '../../utils/resumeFile';
+
+const Mark = ({ show, valid }) => (
+    <span className="w-6 text-xl">
+        {show && (valid ? <FaCheckCircle className="text-green-600" /> : <FaTimesCircle className="text-red-600" />)}
+    </span>
+);
+
+const ResumeField = ({ onChange }) => {
+    const [status, setStatus] = useState(null);
+
+    const handleFile = async (e) => {
+        const input = e.target;
+        const file = input.files[0];
+        onChange(null);
+        if (!file) return setStatus(null);
+        try {
+            const resume = await readResume(file);
+            // ignore the result if another file was picked meanwhile
+            if (input.files[0] !== file) return;
+            onChange(resume);
+            setStatus({ valid: true, text: `Valid file: ${resume.name}` });
+        } catch (error) {
+            if (input.files[0] !== file) return;
+            setStatus({ valid: false, text: `Invalid file. ${error.message}` });
+        }
+    };
+
+    return (
+        <>
+            <label className="label" htmlFor="resume">Resume (PDF, up to 2 MB)</label>
+            <div className="flex items-center gap-2">
+                <input id="resume" type="file" accept=".pdf,application/pdf" onChange={handleFile}
+                    className={`file-input w-full ${status ? (status.valid ? 'file-input-success' : 'file-input-error') : ''}`} required />
+                <Mark show={!!status} valid={status?.valid} />
+            </div>
+            {status && <p role="status" className={status.valid ? 'text-green-600' : 'text-red-600'}>{status.text}</p>}
+        </>
+    );
+};
+
+const LinkField = ({ name, value, onChange }) => {
+    const { label, example, test } = LINK_RULES[name];
+    const filled = value.trim() !== '';
+    const valid = filled && test(value);
+
+    return (
+        <>
+            <label className="label" htmlFor={name}>{label}</label>
+            <div className="flex items-center gap-2">
+                <input id={name} type="url" value={value} onChange={e => onChange(name, e.target.value)}
+                    className={`input w-full ${filled ? (valid ? 'input-success' : 'input-error') : ''}`}
+                    placeholder={example} aria-invalid={filled && !valid} required />
+                <Mark show={filled} valid={valid} />
+            </div>
+            {filled && (
+                <p role="status" className={valid ? 'text-green-600' : 'text-red-600'}>
+                    {valid ? 'Valid link' : `Invalid link. Example: ${example}`}
+                </p>
+            )}
+        </>
+    );
+};
 
 const JobApply = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const axiosSecure = useAxiosSecure();
+    const [links, setLinks] = useState({ linkedin: '', github: '' });
+    const [resume, setResume] = useState(null);
+    const [sending, setSending] = useState(false);
+
+    const allValid = !!resume && Object.entries(links).every(([name, value]) => LINK_RULES[name].test(value));
+    const handleChange = (name, value) => setLinks(previous => ({ ...previous, [name]: value }));
 
     const submitApplication = async (e) => {
         e.preventDefault();
-        const data = Object.fromEntries(new FormData(e.target));
+        if (!allValid) return;
+        setSending(true);
         try {
-            await axiosSecure.post('/job-applications', { jobId: id, ...data });
+            await axiosSecure.post('/job-applications', { jobId: id, ...links, resume });
             Swal.fire(toast('success', 'Your application has been submitted'));
             navigate('/dashboard/myApplications');
         } catch (error) {
             Swal.fire(toast('error', error.response?.data?.message || 'Something went wrong!'));
+            setSending(false);
         }
     };
 
     return (
-        <div>
-            <h1 className='text-center text-3xl font-bold my-6'>Provide Your Important Job's Files and Links</h1>
+        <div className="max-w-xl mx-auto">
+            <h1 className='text-center text-3xl font-bold my-6'>Provide Your Important Job&apos;s Files and Links</h1>
             <div className="card-body">
                 <form onSubmit={submitApplication} className="fieldset">
-                    <label className="label">LinkedIn URL</label>
-                    <input type="url" name="linkedin" className="input" placeholder="LinkedIn URL" required />
-                    <label className="label">GitHub URL</label>
-                    <input type="url" name="github" className="input" placeholder="GitHub URL" required />
-                    <label className="label">Resume URL</label>
-                    <input type="url" name="resume" className="input" placeholder="Resume URL" required />
-                    {/* <fieldset className="fieldset">
-                        <legend className="fieldset-legend">your Picture</legend>
-                        <input type="file" className="file-input" />
-                        <label className="label">Max size 2MB</label>
-                    </fieldset> */}
-                    <button className="btn btn-neutral mt-4">Apply</button>
+                    {Object.keys(LINK_RULES).map(name => <LinkField key={name} name={name} value={links[name]} onChange={handleChange} />)}
+                    <ResumeField onChange={setResume} />
+                    <button disabled={!allValid || sending} className="btn btn-neutral mt-4">Apply</button>
                 </form>
             </div>
         </div>

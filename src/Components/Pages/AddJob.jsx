@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import Swal from 'sweetalert2';
+import { toLogo } from '../../utils/image';
 import useAuth from '../../Hooks/useAuth';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { useNavigate } from 'react-router-dom';
@@ -10,16 +12,31 @@ const AddJob = () => {
     const navigate = useNavigate();
     const axiosSecure = useAxiosSecure();
     const queryClient = useQueryClient();
+    const [logo, setLogo] = useState('');
+
+    const handleLogo = async (e) => {
+        const input = e.target;
+        const file = input.files[0];
+        if (!file) return setLogo('');
+        try {
+            setLogo(await toLogo(file));
+        } catch (error) {
+            input.value = '';
+            setLogo('');
+            Swal.fire({ icon: 'warning', title: 'Logo not added', text: error.message });
+        }
+    };
 
     const handleAddJob = async (e) => {
         e.preventDefault();
+        if (!logo) return Swal.fire(toast('info', 'Please wait for the logo to load'));
         const { min, max, currency, ...newJob } = Object.fromEntries(new FormData(e.target));
         newJob.salaryRange = { min: Number(min), max: Number(max), currency };
         newJob.requirements = newJob.requirements.split('\n');
         newJob.responsibilities = newJob.responsibilities.split('\n');
 
         try {
-            await axiosSecure.post('/jobs', newJob);
+            await axiosSecure.post('/jobs', { ...newJob, company_logo: logo });
             queryClient.invalidateQueries({ queryKey: ['/jobs'] });
             Swal.fire(toast('success', 'Job Has Been Added'));
             navigate('/dashboard/myPostedJobs');
@@ -48,7 +65,10 @@ const AddJob = () => {
                         <fieldset className="fieldset p-4">
                             {/* Company Logo */}
                             <label className="label">Company Logo</label>
-                            <input type="text" name="company_logo" className="input" placeholder="Company Logo" required />
+                            <div className="flex items-center gap-3">
+                                {logo && <img src={logo} alt="Selected logo" className="w-12 h-12 rounded border" />}
+                                <input type="file" accept="image/*" onChange={handleLogo} className="file-input w-full" required />
+                            </div>
                         </fieldset>
                         <fieldset className="fieldset p-4">
                             {/* Job Field */}
