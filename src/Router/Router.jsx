@@ -18,6 +18,7 @@ import Profile from '../Components/Dashboard/Profile';
 import AboutUs from '../Components/Shared/AboutUs';
 import ContactUs from '../Components/Shared/ContactUs';
 import AllBlogs from '../Components/Pages/AllBlogs';
+import ForgotPassword from '../Components/Pages/ForgotPassword';
 import { publicApi } from '../api/client';
 
 const only = (role, page) => <PrivateRoute roles={[role]}>{page}</PrivateRoute>;
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
       { path: '/viewApplicants/:job_id', element: only('Recruiter', <ViewApplicants />) },
       { path: 'register', element: <Register /> },
       { path: 'login', element: <Login /> },
+      { path: 'forgot-password', element: <ForgotPassword /> },
     ],
   },
   {

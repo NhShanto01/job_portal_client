@@ -45,11 +45,11 @@ const AuthProvider = ({ children }) => {
             const signedIn = { uid: currentUser.uid, email: currentUser.email, displayName: name, photoURL };
 
             try {
-                if (profile) await updateProfile(currentUser, { displayName: name, photoURL });
+                if (profile) await updateProfile(currentUser, { displayName: name });
                 // 1. get the server login cookie, 2. load (or create) the stored profile
                 await secureApi.post('/jwt', { idToken: await currentUser.getIdToken() });
                 const res = await secureApi.post('/users', { name, photoURL, role: profile?.role });
-                setUser({ ...signedIn, role: res.data.user.role });
+                setUser({ ...signedIn, photoURL: res.data.user.photoURL || photoURL, role: res.data.user.role });
             } catch (error) {
                 console.error('Could not load the account from the server:', error);
                 setUser({ ...signedIn, role: null });

@@ -1,18 +1,35 @@
+import { useState } from 'react';
 import Lottie from 'lottie-react';
 import regLottieData from '../../assets/lottie/register.json';
 import SocialAuth from './SocialAuth';
 import Swal from 'sweetalert2';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import PasswordInput from '../Shared/PasswordInput';
+import { toProfilePhoto } from '../../utils/image';
 import useAuth from '../../Hooks/useAuth';
 import { toast } from '../../utils/format';
 
 const Register = () => {
     const { createUser } = useAuth();
     const navigate = useNavigate();
+    const [photo, setPhoto] = useState('');
+
+    const handlePhoto = async (e) => {
+        const input = e.target;
+        const file = input.files[0];
+        if (!file) return setPhoto('');
+        try {
+            setPhoto(await toProfilePhoto(file));
+        } catch (error) {
+            input.value = '';
+            setPhoto('');
+            Swal.fire({ icon: 'warning', title: 'Photo not added', text: error.message });
+        }
+    };
 
     const handleRegister = async (e) => {
         e.preventDefault();
-        const { name, photoURL, email, password, role } = Object.fromEntries(new FormData(e.target));
+        const { name, email, password, role } = Object.fromEntries(new FormData(e.target));
 
         if (!/^(?=.*[A-Z])(?=.*\d).{6,}$/.test(password)) {
             Swal.fire({ icon: 'warning', title: 'Weak password', text: 'Use at least 6 characters with one uppercase letter and one number.' });
@@ -20,7 +37,7 @@ const Register = () => {
         }
 
         try {
-            await createUser(email, password, { name, photoURL, role });
+            await createUser(email, password, { name, photoURL: photo, role });
             Swal.fire(toast('success', 'Registration successful!'));
             navigate('/');
         } catch (error) {
@@ -39,13 +56,16 @@ const Register = () => {
                     <div className="card-body">
                         <form onSubmit={handleRegister} className="fieldset">
                             <label className="label">Your Name</label>
-                            <input type="text" name="name" className="input" placeholder="Your Name" required />
-                            <label className="label">Photo URL</label>
-                            <input type="url" name="photoURL" className="input" placeholder="Your Photo URL" required />
+                            <input type="text" name="name" className="input w-full" placeholder="Your Name" required />
+                            <label className="label">Your Photo (optional)</label>
+                            <div className="flex items-center gap-3">
+                                {photo && <img src={photo} alt="Selected" className="w-12 h-12 rounded-full object-cover" />}
+                                <input type="file" accept="image/*" onChange={handlePhoto} className="file-input w-full" />
+                            </div>
                             <label className="label">Email</label>
-                            <input type="email" name="email" className="input" placeholder="Email" required />
+                            <input type="email" name="email" className="input w-full" placeholder="Email" required />
                             <label className="label">Password</label>
-                            <input type="password" name="password" className="input" placeholder="Password" required />
+                            <PasswordInput name="password" placeholder="Password" autoComplete="new-password" required />
                             <div className='mt-5 mb-2 flex items-center gap-2'>
                                 <input type="radio" name="role" value="Candidate" className="radio" defaultChecked />
                                 <label>Candidate</label>
@@ -55,8 +75,11 @@ const Register = () => {
                                 <label>Recruiter</label>
                             </div>
 
-                                                        <button className="btn btn-neutral mt-4">Register</button>
+                            <button className="btn btn-neutral mt-4">Register</button>
                         </form>
+                        <p className="text-center">
+                            Already have an account? <Link to="/login" className="link link-primary">Login</Link>
+                        </p>
                         <SocialAuth />
                         <p className="text-xs text-gray-500 text-center">Google sign-up creates a Candidate account.</p>
                     </div>
