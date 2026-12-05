@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth';
 import AuthContext from './AuthContext';
 import auth from '../firebase/firebase.init';
+import Swal from 'sweetalert2';
 import { secureApi } from '../api/client';
 
 const googleProvider = new GoogleAuthProvider();
+
+// gets the server login cookie for a Firebase account
+const loginToServer = async (account) => {
+    if (!account.emailVerified) await account.reload().catch(error => console.error('Could not refresh the account:', error));
+    let { token, claims } = await account.getIdTokenResult();
+    // right after verifying, the saved token still says unverified
+    if (account.emailVerified && !claims.email_verified) token = await account.getIdToken(true);
+    await secureApi.post('/jwt', { idToken: token });
+};
 
 const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
@@ -15,7 +25,10 @@ const AuthProvider = ({ children }) => {
     const createUser = useCallback(async (email, password, profile) => {
         newProfile.current = profile;
         try {
-            return await createUserWithEmailAndPassword(auth, email, password);
+            const credential = await createUserWithEmailAndPassword(auth, email, password);
+            // the banner offers to send it again if this fails
+            sendEmailVerification(credential.user).catch(error => console.error('Could not send the verification email:', error));
+            return credential;
         } catch (error) {
             newProfile.current = null;
             throw error;
@@ -23,14 +36,32 @@ const AuthProvider = ({ children }) => {
     }, []);
 
     const loginUser = useCallback((email, password) => signInWithEmailAndPassword(auth, email, password), []);
-    const loginWithGoogle = useCallback(() => signInWithPopup(auth, googleProvider), []);
+    // role is used only when this Google account is new here
+    const loginWithGoogle = useCallback(async (role) => {
+        newProfile.current = role ? { role } : null;
+        try {
+            return await signInWithPopup(auth, googleProvider);
+        } catch (error) {
+            newProfile.current = null;
+            throw error;
+        }
+    }, []);
     const resetPassword = useCallback((email) => sendPasswordResetEmail(auth, email), []);
+    const resendVerification = useCallback(() => sendEmailVerification(auth.currentUser), []);
+    // asks again after the user says the link was opened; true when verification is done
+    const checkVerification = useCallback(async () => {
+        await auth.currentUser.reload();
+        await loginToServer(auth.currentUser);
+        const { data } = await secureApi.post('/users', {});
+        setUser(previous => ({ ...previous, needsVerification: data.needsVerification }));
+        return !data.needsVerification;
+    }, []);
     const logOutUser = useCallback(() => signOut(auth), []);
 
     const updateAccount = useCallback(async (changes) => {
         const { data } = await secureApi.patch('/users/me', changes);
         await updateProfile(auth.currentUser, { displayName: data.user.name });
-        setUser(previous => ({ ...previous, displayName: data.user.name, photoURL: data.user.photoURL || previous.photoURL }));
+        setUser(previous => ({ ...previous, displayName: data.user.name, photoURL: data.user.photoURL || previous.photoURL, profile: data.user }));
     }, []);
 
     useEffect(() => {
@@ -54,12 +85,18 @@ const AuthProvider = ({ children }) => {
             try {
                 if (profile) await updateProfile(currentUser, { displayName: name });
                 // 1. get the server login cookie, 2. load (or create) the stored profile
-                await secureApi.post('/jwt', { idToken: await currentUser.getIdToken() });
+                await loginToServer(currentUser);
                 const res = await secureApi.post('/users', { name, photoURL, role: profile?.role });
                 // what is saved in our database wins over the Firebase copy
                 const saved = res.data.user;
-                setUser({ ...signedIn, displayName: saved.name || name, photoURL: saved.photoURL || photoURL, role: saved.role });
+                setUser({ ...signedIn, displayName: saved.name || name, photoURL: saved.photoURL || photoURL, role: saved.role, profile: saved, needsVerification: res.data.needsVerification });
             } catch (error) {
+                if (error.response?.data?.code === 'ACCOUNT_REMOVED') {
+                    Swal.fire({ icon: 'error', title: 'Account removed', text: error.response.data.message });
+                    // signing out runs this listener again, which finishes the clean up
+                    await signOut(auth);
+                    return;
+                }
                 console.error('Could not load the account from the server:', error);
                 setUser({ ...signedIn, role: null });
             }
@@ -69,7 +106,7 @@ const AuthProvider = ({ children }) => {
         return unsubscribe;
     }, []);
 
-    const authInfo = { user, loading, createUser, loginUser, loginWithGoogle, resetPassword, logOutUser, updateAccount };
+    const authInfo = { user, loading, createUser, loginUser, loginWithGoogle, resetPassword, logOutUser, updateAccount, resendVerification, checkVerification };
 
     return (
         <AuthContext.Provider value={authInfo}>

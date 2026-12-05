@@ -1,10 +1,18 @@
 import React from 'react';
-import { Link, useLoaderData } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { secureApi } from '../../api/client';
+import ListState from '../Shared/ListState';
+import SaveButton from '../Shared/SaveButton';
 import useAuth from '../../Hooks/useAuth';
 import { formatSalary } from '../../utils/format';
+import { isClosed } from '../../utils/deadline';
+import useMyApplications from '../../Hooks/useMyApplications';
+import ApplyBlocked from './ApplyBlocked';
 
-const JobDetails = () => {
+const Details = ({ job }) => {
     const { user } = useAuth();
+    const { data: applications = [], isLoading } = useMyApplications();
     const {
         _id,
         title,
@@ -19,7 +27,28 @@ const JobDetails = () => {
         hr_email,
         hr_name,
         company_logo
-    } = useLoaderData();
+    } = job;
+
+    const applyArea = () => {
+        if (isClosed(applicationDeadline) && !user) return <ApplyBlocked />;
+        if (!user) {
+            return (
+                <Link to="/login" state={`/jobs/${_id}`} className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700">
+                    Login to apply
+                </Link>
+            );
+        }
+        if (user.role !== 'Candidate') return <p className="text-gray-500">Only candidate accounts can apply.</p>;
+        if (user.needsVerification) return <p className="text-gray-500">Verify your email to apply for this job.</p>;
+        if (isLoading) return <span className="loading loading-ring loading-lg"></span>;
+        if (applications.some(application => application.jobId === _id)) return <ApplyBlocked applied />;
+        if (isClosed(applicationDeadline)) return <ApplyBlocked />;
+        return (
+            <Link to={`/jobApply/${_id}`} className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                Apply Now
+            </Link>
+        );
+    };
 
     return (
         <div className="max-w-5xl mx-auto p-6 bg-white shadow-md rounded-xl my-10">
@@ -84,21 +113,36 @@ const JobDetails = () => {
                 <div className="p-4 bg-green-50 rounded-lg">
                     <h3 className="text-lg font-semibold">HR Contact</h3>
                     <p className="text-gray-700 mt-1">{hr_name}</p>
-                    <p className="text-gray-500 text-sm">{hr_email}</p>
+                    {hr_email
+                        ? <p className="text-gray-500 text-sm">{hr_email}</p>
+                        : <p className="text-gray-500 text-sm">{user ? 'Verify your email to see the address.' : 'Login to see the email address.'}</p>}
                 </div>
             </div>
             {/* Apply Button */}
             <div className="mt-8">
-                {user?.role === 'Candidate' ? (
-                    <Link to={`/jobApply/${_id}`} className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
-                        Apply Now
-                    </Link>
-                ) : (
-                    <p className="text-gray-500">Only candidate accounts can apply.</p>
-                )}
+                <div className="flex flex-wrap items-center gap-3">
+                    {applyArea()}
+                    <SaveButton jobId={_id} />
+                </div>
             </div>
         </div >
     );
+};
+
+const JobDetails = () => {
+    const { id } = useParams();
+    const { user, loading } = useAuth();
+    // sent with the login cookie, because signed-in users also get the HR email
+    const { data: job, isError } = useQuery({
+        queryKey: ['job-details', id, user?.email, user?.needsVerification],
+        queryFn: async () => (await secureApi.get(`/jobs/${id}`)).data,
+        enabled: !loading,
+        retry: false,
+    });
+
+    if (isError) return <p className="text-center text-error my-16">This job could not be loaded. It may have been removed.</p>;
+    if (!job) return <ListState isPending />;
+    return <Details job={job} />;
 };
 
 export default JobDetails;

@@ -4,6 +4,7 @@ import AuthContext from '../../Context/AuthContext';
 import logo from '../../assets/job-logo.png'
 import { IoMdExit } from 'react-icons/io';
 import Avatar from './Avatar';
+import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
 
@@ -61,6 +62,7 @@ const Navbar = () => {
             <div className="navbar-end">
                 {
                     user ? <>
+                        <NotificationBell />
                         <Link to="/dashboard" title="Open dashboard"
                             className='flex items-center gap-2 mr-2 border-2 rounded-md p-1 hover:bg-blue-50'>
                             <span className="hidden sm:inline font-bold max-w-40 truncate">{user.displayName || user.email}</span>

@@ -5,6 +5,7 @@ import loginLottieData from '../../assets/lottie/login.json';
 import SocialAuth from './SocialAuth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import { authError } from '../../utils/authError';
 import useAuth from '../../Hooks/useAuth';
 import { toast } from '../../utils/format';
 
@@ -22,7 +23,7 @@ const Login = () => {
             Swal.fire(toast('success', 'Login Successfully!'));
             navigate(from, { replace: true });
         } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Login failed', text: error.message });
+            Swal.fire({ icon: 'error', title: 'Login failed', text: authError(error) });
         }
     };
 

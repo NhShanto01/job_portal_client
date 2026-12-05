@@ -3,9 +3,11 @@ import JobCard from './JobCard';
 import Categories from './Categories';
 import ListState from '../Shared/ListState';
 import useList from '../../Hooks/useList';
+import { isClosed } from '../../utils/deadline';
 
 const HotJobs = () => {
-    const { data: jobs, isPending, isError } = useList('/jobs');
+    const { data: allJobs, isPending, isError } = useList('/jobs');
+    const jobs = allJobs.filter(job => !isClosed(job.applicationDeadline));
 
     return (
         <div>

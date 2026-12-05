@@ -3,16 +3,17 @@ import Lottie from 'lottie-react';
 import regLottieData from '../../assets/lottie/register.json';
 import SocialAuth from './SocialAuth';
 import Swal from 'sweetalert2';
+import { authError } from '../../utils/authError';
 import { Link, useNavigate } from 'react-router-dom';
 import PasswordInput from '../Shared/PasswordInput';
 import { toProfilePhoto } from '../../utils/image';
 import useAuth from '../../Hooks/useAuth';
-import { toast } from '../../utils/format';
 
 const Register = () => {
     const { createUser } = useAuth();
     const navigate = useNavigate();
     const [photo, setPhoto] = useState('');
+    const [role, setRole] = useState('Candidate');
 
     const handlePhoto = async (e) => {
         const input = e.target;
@@ -29,7 +30,7 @@ const Register = () => {
 
     const handleRegister = async (e) => {
         e.preventDefault();
-        const { name, email, password, role } = Object.fromEntries(new FormData(e.target));
+        const { name, email, password } = Object.fromEntries(new FormData(e.target));
 
         if (!/^(?=.*[A-Z])(?=.*\d).{6,}$/.test(password)) {
             Swal.fire({ icon: 'warning', title: 'Weak password', text: 'Use at least 6 characters with one uppercase letter and one number.' });
@@ -38,10 +39,10 @@ const Register = () => {
 
         try {
             await createUser(email, password, { name, photoURL: photo, role });
-            Swal.fire(toast('success', 'Registration successful!'));
+            Swal.fire({ icon: 'success', title: 'Registration successful!', text: `We sent a verification link to ${email}. Check your inbox and spam folder.` });
             navigate('/');
         } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Registration failed', text: error.message });
+            Swal.fire({ icon: 'error', title: 'Registration failed', text: authError(error) });
         }
     };
 
@@ -67,12 +68,12 @@ const Register = () => {
                             <label className="label">Password</label>
                             <PasswordInput name="password" placeholder="Password" autoComplete="new-password" required />
                             <div className='mt-5 mb-2 flex items-center gap-2'>
-                                <input type="radio" name="role" value="Candidate" className="radio" defaultChecked />
-                                <label>Candidate</label>
+                                <input id="candidate" type="radio" name="role" className="radio" checked={role === 'Candidate'} onChange={() => setRole('Candidate')} />
+                                <label htmlFor="candidate">Candidate</label>
                             </div>
                             <div className='mb-5 flex items-center gap-2'>
-                                <input type="radio" name="role" value="Recruiter" className="radio" />
-                                <label>Recruiter</label>
+                                <input id="recruiter" type="radio" name="role" className="radio" checked={role === 'Recruiter'} onChange={() => setRole('Recruiter')} />
+                                <label htmlFor="recruiter">Recruiter</label>
                             </div>
 
                             <button className="btn btn-neutral mt-4">Register</button>
@@ -80,8 +81,8 @@ const Register = () => {
                         <p className="text-center">
                             Already have an account? <Link to="/login" className="link link-primary">Login</Link>
                         </p>
-                        <SocialAuth />
-                        <p className="text-xs text-gray-500 text-center">Google sign-up creates a Candidate account.</p>
+                        <SocialAuth role={role} />
+                        <p className="text-xs text-gray-500 text-center">A new Google account will be a {role}. Existing accounts keep their role.</p>
                     </div>
                 </div>
             </div>

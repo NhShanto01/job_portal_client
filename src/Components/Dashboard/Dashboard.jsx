@@ -1,10 +1,14 @@
-import React, { useContext } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import React, { Suspense, useContext } from 'react';
+import PageLoading from '../Shared/PageLoading';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import AuthContext from '../../Context/AuthContext';
 import { IoMdExit } from 'react-icons/io';
+import VerifyEmail from '../Shared/VerifyEmail';
+import NotificationBell from '../Shared/NotificationBell';
 
 const Dashboard = () => {
   const { user, loading, logOutUser } = useContext(AuthContext);
+  const { pathname } = useLocation();
 
   const handleLogout = () => {
     logOutUser()
@@ -36,11 +40,11 @@ const Dashboard = () => {
     }`;
 
   return (
-    <div className="flex flex-col md:flex-row">
+    <div className="flex flex-col md:flex-row md:h-screen md:overflow-hidden">
       {/* Dashboard Sidebar */}
-      <div className="w-full md:w-64 md:min-h-screen bg-blue-900 flex flex-col">
+      <div className="w-full md:w-64 md:shrink-0 md:h-full md:overflow-y-auto bg-blue-900 flex flex-col">
         {/* Sidebar Menu */}
-        <ul className="menu p-4 flex-grow">
+        <ul className="menu w-full flex-nowrap p-4 flex-grow">
           {/* Admin Routes */}
           {isAdmin && (
             <>
@@ -52,6 +56,11 @@ const Dashboard = () => {
               <li className="my-2">
                 <NavLink to="/dashboard/all-users" className={linkClass}>
                   All Users
+                </NavLink>
+              </li>
+              <li className="my-2">
+                <NavLink to="/dashboard/manage-jobs" className={linkClass}>
+                  Manage Jobs
                 </NavLink>
               </li>
             </>
@@ -73,6 +82,11 @@ const Dashboard = () => {
               <li className="my-2">
                 <NavLink to="/dashboard/myApplications" className={linkClass}>
                   My Applications
+                </NavLink>
+              </li>
+              <li className="my-2">
+                <NavLink to="/dashboard/saved-jobs" className={linkClass}>
+                  Saved Jobs
                 </NavLink>
               </li>
             </>
@@ -136,11 +150,14 @@ const Dashboard = () => {
 
 
       {/* Dashboard Content */}
-      <div className="flex-1 min-w-0 p-4">
+      {/* the key starts every page from the top */}
+      <div key={pathname} className="flex-1 min-w-0 p-4 md:overflow-y-auto">
         {!userRole && (
           <p className="alert alert-warning mb-4">Could not load your account from the server. Check that it is running, then reload.</p>
         )}
-        <Outlet />
+        <div className="flex justify-end"><NotificationBell /></div>
+        <VerifyEmail />
+        <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
       </div>
     </div>
   );

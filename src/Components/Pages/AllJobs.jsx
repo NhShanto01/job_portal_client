@@ -4,11 +4,13 @@ import JobCard from './JobCard';
 import ListState from '../Shared/ListState';
 import useList from '../../Hooks/useList';
 import { minSalary } from '../../utils/format';
+import { isClosed } from '../../utils/deadline';
 
 const matches = (text, term) => String(text || '').toLowerCase().includes(term.toLowerCase());
 
 const AllJobs = () => {
-    const { data: jobs, isPending, isError } = useList('/jobs');
+    const { data: allJobs, isPending, isError } = useList('/jobs');
+    const jobs = allJobs.filter(job => !isClosed(job.applicationDeadline));
     // search values live in the address bar, so the home page can link here
     const [params, setParams] = useSearchParams();
     const [sort, setSort] = useState('none');

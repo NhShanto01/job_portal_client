@@ -5,6 +5,8 @@ import team1 from '../../assets/team/team-1.jpg';
 import team2 from '../../assets/team/team-2.jpg';
 import { Link, useNavigate } from 'react-router-dom';
 import { CATEGORIES } from '../../utils/format';
+import useList from '../../Hooks/useList';
+import { isClosed } from '../../utils/deadline';
 
 const POPULAR = ['Designer', 'Developer', 'Engineer', 'React', 'Marketing'];
 
@@ -13,6 +15,8 @@ const Banner = () => {
     const [location, setLocation] = useState('');
     const [keyword, setKeyword] = useState('');
     const navigate = useNavigate();
+    const { data: jobs } = useList('/jobs');
+    const open = jobs.filter(job => !isClosed(job.applicationDeadline)).length;
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -33,7 +37,8 @@ const Banner = () => {
                         to Get Your New Job
                     </h1>
                     <p className="text-gray-600 text-lg mb-8">
-                        Each month, more than 3 million job seekers turn to our website, making over <strong>140,000</strong> applications every single day.
+                        Search jobs, build your resume and apply in a few minutes.
+                        {open > 0 && <> <strong>{open}</strong> {open === 1 ? 'job is' : 'jobs are'} open right now.</>}
                     </p>
 
                     {/* Search Form */}

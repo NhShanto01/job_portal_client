@@ -1,21 +1,22 @@
 import { FaGoogle } from 'react-icons/fa';
 import Swal from 'sweetalert2';
+import { authError } from '../../utils/authError';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../../Hooks/useAuth';
 import { toast } from '../../utils/format';
 
-const SocialAuth = () => {
+const SocialAuth = ({ role }) => {
     const { loginWithGoogle } = useAuth();
     const navigate = useNavigate();
     const from = useLocation().state || '/';
 
     const handleGoogleSignIn = async () => {
         try {
-            await loginWithGoogle();
+            await loginWithGoogle(role);
             Swal.fire(toast('success', 'Google Login Successfully!'));
             navigate(from, { replace: true });
         } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Google sign-in failed', text: error.message });
+            Swal.fire({ icon: 'error', title: 'Google sign-in failed', text: authError(error) });
         }
     };
 

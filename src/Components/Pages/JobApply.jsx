@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
@@ -6,6 +7,11 @@ import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { toast } from '../../utils/format';
 import { LINK_RULES } from '../../utils/links';
 import { readResume } from '../../utils/resumeFile';
+import { isClosed } from '../../utils/deadline';
+import { publicApi } from '../../api/client';
+import useMyApplications from '../../Hooks/useMyApplications';
+import ListState from '../Shared/ListState';
+import ApplyBlocked from './ApplyBlocked';
 
 const Mark = ({ show, valid }) => (
     <span className="w-6 text-xl">
@@ -76,6 +82,11 @@ const JobApply = () => {
     const [links, setLinks] = useState({ linkedin: '', github: '' });
     const [resume, setResume] = useState(null);
     const [sending, setSending] = useState(false);
+    const queryClient = useQueryClient();
+    // checked before the form is shown, so nobody fills it in for nothing
+    const job = useQuery({ queryKey: ['job', id], queryFn: async () => (await publicApi.get(`/jobs/${id}`)).data, retry: 1 });
+    const mine = useMyApplications();
+    const applied = !!mine.data?.some(application => application.jobId === id);
 
     const allValid = !!resume && Object.entries(links).every(([name, value]) => LINK_RULES[name].test(value));
     const handleChange = (name, value) => setLinks(previous => ({ ...previous, [name]: value }));
@@ -88,11 +99,19 @@ const JobApply = () => {
             await axiosSecure.post('/job-applications', { jobId: id, ...links, resume });
             Swal.fire(toast('success', 'Your application has been submitted'));
             navigate('/dashboard/myApplications');
+            queryClient.invalidateQueries({ queryKey: ['my-applications'] });
         } catch (error) {
             Swal.fire(toast('error', error.response?.data?.message || 'Something went wrong!'));
             setSending(false);
         }
     };
+
+    if (job.isPending || mine.isLoading || job.isError) {
+        return <ListState isPending={job.isPending || mine.isLoading} isError={job.isError} />;
+    }
+    if (applied || isClosed(job.data.applicationDeadline)) {
+        return <div className="max-w-xl mx-auto my-16"><ApplyBlocked applied={applied} /></div>;
+    }
 
     return (
         <div className="max-w-xl mx-auto">

@@ -1,6 +1,8 @@
 import Swal from 'sweetalert2';
 import { SECTIONS, newItem } from './resumeData';
 import { toProfilePhoto } from '../../utils/image';
+import { DEGREES, LANGUAGES, SKILLS } from '../../utils/options';
+import SearchSelect from '../Shared/SearchSelect';
 
 const BASIC = [['fullName', 'Full name'], ['headline', 'Professional title'], ['email', 'Email'], ['phone', 'Phone'], ['address', 'Address'], ['linkedin', 'LinkedIn'], ['github', 'GitHub / Portfolio']];
 
@@ -46,15 +48,18 @@ const ResumeForm = ({ data, onChange }) => {
                 </div>
             </div>
             {area('summary', 'Summary', 'Two or three lines about yourself')}
-            {area('skills', 'Skills', 'React, Node.js, MongoDB')}
-            {area('languages', 'Languages', 'Bangla, English')}
+            <SearchSelect multiple label="Skills" placeholder="Search skills" options={SKILLS} value={data.skills} onChange={value => set('skills', value)} />
+            <SearchSelect multiple label="Languages" placeholder="Search languages" options={LANGUAGES} value={data.languages} onChange={value => set('languages', value)} />
 
             {Object.entries(SECTIONS).map(([section, { title, fields }]) => (
                 <fieldset key={section} className="border border-base-300 rounded-lg p-3 space-y-3">
                     <legend className="font-bold px-1">{title}</legend>
                     {data[section].map(item => (
                         <div key={item.id} className="space-y-2 border-b border-base-300 pb-3">
-                            {fields.map(([key, label]) => (
+                            {fields.map(([key, label]) => key === 'degree' ? (
+                                <SearchSelect key={key} label={label} placeholder="Search degree" options={DEGREES}
+                                    value={item[key] || ''} onChange={value => setItem(section, item.id, key, value)} />
+                            ) : (
                                 <input key={key} aria-label={`${title}: ${label}`} placeholder={label} className="input input-sm w-full"
                                     value={item[key] || ''} onChange={e => setItem(section, item.id, key, e.target.value)} />
                             ))}

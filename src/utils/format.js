@@ -1,5 +1,5 @@
 // some imported records store numbers as { $numberInt: "..." }
-const getNumber = (val) => Number(val?.$numberInt ?? val?.$numberDouble ?? val) || 0;
+export const getNumber = (val) => Number(val?.$numberInt ?? val?.$numberDouble ?? val) || 0;
 
 export const minSalary = (salaryRange) => getNumber(salaryRange?.min);
 

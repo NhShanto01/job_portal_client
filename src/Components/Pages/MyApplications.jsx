@@ -1,19 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
-import useAuth from '../../Hooks/useAuth';
+import useMyApplications from '../../Hooks/useMyApplications';
 import ListState from '../Shared/ListState';
+import { formatInterview } from '../../utils/interview';
+import Deadline from '../Shared/Deadline';
 
 const MyApplications = () => {
-    const { user } = useAuth();
     const axiosSecure = useAxiosSecure();
-
-    const { data: applications = [], isPending, isError, refetch } = useQuery({
-        queryKey: ['my-applications', user.email],
-        queryFn: async () => (await axiosSecure.get('/job-application', { params: { email: user.email } })).data,
-        retry: false,
-    });
+    const { data: applications = [], isPending, isError, refetch } = useMyApplications();
 
     const handleDelete = async (id) => {
         const result = await Swal.fire({
@@ -55,8 +50,16 @@ const MyApplications = () => {
                                     </div>
                                 </td>
                                 <td>{application.title || 'Job no longer available'}</td>
-                                <td>{application.applicationDeadline}</td>
-                                <td><span className="badge badge-outline">{application.status || 'Submitted'}</span></td>
+                                <td><Deadline date={application.applicationDeadline} /></td>
+                                <td>
+                                    <span className="badge badge-outline whitespace-nowrap">{application.status || 'Submitted'}</span>
+                                    {application.interview && (
+                                        <div className="text-sm mt-1 max-w-60 break-words">
+                                            <p className="font-semibold">{formatInterview(application.interview.at)}</p>
+                                            {application.interview.note && <p>{application.interview.note}</p>}
+                                        </div>
+                                    )}
+                                </td>
                                 <td className="whitespace-nowrap">
                                     {application.title && <Link to={`/jobs/${application.jobId}`} className="btn btn-ghost btn-xs">Details</Link>}
                                     <button className="btn btn-error btn-xs" onClick={() => handleDelete(application._id)}>Delete</button>

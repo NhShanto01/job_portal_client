@@ -15,6 +15,9 @@ const PrivateRoute = ({ children, roles }) => {
     if (roles && !roles.includes(user.role)) {
         return <p className="text-center text-error my-16">You do not have access to this page.</p>;
     }
+    if (roles && user.needsVerification) {
+        return <p className="text-center my-16">This page opens after you verify your email.</p>;
+    }
     return children;
 };
 

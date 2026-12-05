@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import { authError } from '../../utils/authError';
 import useAuth from '../../Hooks/useAuth';
 
 const ForgotPassword = () => {
@@ -17,7 +18,7 @@ const ForgotPassword = () => {
             await resetPassword(email);
             setSentTo(email);
         } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Could not send the email', text: error.message });
+            Swal.fire({ icon: 'error', title: 'Could not send the email', text: authError(error) });
         }
         setSending(false);
     };
