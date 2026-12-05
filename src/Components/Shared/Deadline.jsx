@@ -1,9 +1,9 @@
-import { isClosed } from '../../utils/deadline';
+import { isJobClosed } from '../../utils/deadline';
 
-const Deadline = ({ date }) => (
+const Deadline = ({ date, closed }) => (
     <>
         {date}
-        {isClosed(date) && <span className="badge badge-error badge-sm ml-2">Closed</span>}
+        {isJobClosed({ closed, applicationDeadline: date }) && <span className="badge badge-error badge-sm ml-2">Closed</span>}
     </>
 );
 

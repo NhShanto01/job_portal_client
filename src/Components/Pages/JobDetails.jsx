@@ -3,10 +3,14 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { secureApi } from '../../api/client';
 import ListState from '../Shared/ListState';
+import Deadline from '../Shared/Deadline';
 import SaveButton from '../Shared/SaveButton';
+import ReportButton from '../Shared/ReportButton';
 import useAuth from '../../Hooks/useAuth';
 import { formatSalary } from '../../utils/format';
-import { isClosed } from '../../utils/deadline';
+import { isFull, isJobClosed, limitOf } from '../../utils/deadline';
+import { companyLink } from '../../utils/company';
+import QuickApply from './QuickApply';
 import useMyApplications from '../../Hooks/useMyApplications';
 import ApplyBlocked from './ApplyBlocked';
 
@@ -26,11 +30,13 @@ const Details = ({ job }) => {
         responsibilities,
         hr_email,
         hr_name,
-        company_logo
+        company_logo,
+        closed
     } = job;
 
     const applyArea = () => {
-        if (isClosed(applicationDeadline) && !user) return <ApplyBlocked />;
+        if (isJobClosed(job) && !user) return <ApplyBlocked />;
+        if (isFull(job) && !user) return <ApplyBlocked full />;
         if (!user) {
             return (
                 <Link to="/login" state={`/jobs/${_id}`} className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700">
@@ -42,11 +48,15 @@ const Details = ({ job }) => {
         if (user.needsVerification) return <p className="text-gray-500">Verify your email to apply for this job.</p>;
         if (isLoading) return <span className="loading loading-ring loading-lg"></span>;
         if (applications.some(application => application.jobId === _id)) return <ApplyBlocked applied />;
-        if (isClosed(applicationDeadline)) return <ApplyBlocked />;
+        if (isJobClosed(job)) return <ApplyBlocked />;
+        if (isFull(job)) return <ApplyBlocked full />;
         return (
+            <>
             <Link to={`/jobApply/${_id}`} className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
                 Apply Now
             </Link>
+            <QuickApply jobId={_id} title={title} />
+            </>
         );
     };
 
@@ -64,7 +74,7 @@ const Details = ({ job }) => {
                     )}
                     <div>
                         <h1 className="text-3xl font-bold">{title}</h1>
-                        <p className="text-gray-600 font-medium">{company}</p>
+                        <p className="font-medium"><Link to={companyLink(company)} className="link">{company}</Link></p>
                         <p className="text-gray-500 text-sm">{location}</p>
                     </div>
                 </div>
@@ -72,7 +82,8 @@ const Details = ({ job }) => {
                     <span className="inline-block bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">
                         {jobType}
                     </span>
-                    <div className="text-sm text-gray-500">Deadline: {applicationDeadline}</div>
+                    <div className="text-sm text-gray-500">Deadline: <Deadline date={applicationDeadline} closed={closed} /></div>
+                    <div className="text-sm text-gray-500">Applicants: {job.applicantsCount || 0} of {limitOf(job)}</div>
                 </div>
             </div>
 
@@ -123,6 +134,7 @@ const Details = ({ job }) => {
                 <div className="flex flex-wrap items-center gap-3">
                     {applyArea()}
                     <SaveButton jobId={_id} />
+                    {user && !user.needsVerification && user.role !== 'Admin' && hr_email !== user.email && <ReportButton jobId={_id} />}
                 </div>
             </div>
         </div >

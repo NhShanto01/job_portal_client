@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom';
 import { formatSalary } from '../../utils/format';
 import SaveButton from '../Shared/SaveButton';
 import Deadline from '../Shared/Deadline';
-import { isClosed } from '../../utils/deadline';
+import { isFull, isJobClosed } from '../../utils/deadline';
+import { companyLink } from '../../utils/company';
 
 const JobCard = ({ job }) => {
-    const { _id, title, company, company_logo, requirements = [], description, location, salaryRange, applicationDeadline } = job;
+    const { _id, title, company, company_logo, requirements = [], description, location, salaryRange, applicationDeadline, closed } = job;
 
     return (
         <div className="card bg-base-100 shadow-lg transition-all duration-300 hover:scale-105 hover:bg-blue-50 my-6">
@@ -14,7 +15,7 @@ const JobCard = ({ job }) => {
                     <img className='w-16' src={company_logo} alt="Company Logo" />
                 </figure>
                 <div>
-                    <h4 className='text-2xl font-semibold'>{company}</h4>
+                    <h4 className='text-2xl font-semibold'><Link to={companyLink(company)} className='hover:underline'>{company}</Link></h4>
                     <p className='text-gray-600'>{location}</p>
                 </div>
             </div>
@@ -22,7 +23,7 @@ const JobCard = ({ job }) => {
             <div className="card-body">
                 <h2 className="card-title">{title}</h2>
                 <p className="text-gray-700 line-clamp-3">{description}</p>
-                {isClosed(applicationDeadline) && <p className="text-sm"><Deadline date={applicationDeadline} /></p>}
+                {isJobClosed(job) && <p className="text-sm"><Deadline date={applicationDeadline} closed={closed} /></p>}
                 <div className='flex gap-2 flex-wrap mt-2'>
                     {requirements.map((skill, index) => (
                         <span key={index} className='font-bold rounded-md text-sm px-1 text-blue-500 bg-blue-100'>{skill}</span>
@@ -32,11 +33,16 @@ const JobCard = ({ job }) => {
                     <p className="font-semibold">Salary: {formatSalary(salaryRange)}</p>
                     <div className="flex gap-2 items-center">
                         <SaveButton jobId={_id} />
-                        <Link to={`/jobs/${_id}`} className="btn border-blue-200 text-blue-600 hover:text-white hover:bg-blue-500">
-                            Apply
-                        </Link>
+                        {isFull(job) ? (
+                            <button type="button" className="btn" disabled>Apply</button>
+                        ) : (
+                            <Link to={`/jobs/${_id}`} className="btn border-blue-200 text-blue-600 hover:text-white hover:bg-blue-500">
+                                Apply
+                            </Link>
+                        )}
                     </div>
                 </div>
+                {isFull(job) && <p className="text-sm font-semibold text-error text-right">Applicant limit reached</p>}
             </div>
         </div>
     );

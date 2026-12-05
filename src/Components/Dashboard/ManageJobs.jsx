@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isFull, limitOf } from '../../utils/deadline';
 import { FaTrash } from 'react-icons/fa';
 import { useQuery } from '@tanstack/react-query';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
@@ -36,8 +37,11 @@ const ManageJobs = () => {
                                 <td>{job.title}</td>
                                 <td>{job.company}</td>
                                 <td>{job.hr_email}</td>
-                                <td><Deadline date={job.applicationDeadline} /></td>
-                                <td>{job.applicantsCount || 0}</td>
+                                <td><Deadline date={job.applicationDeadline} closed={job.closed} /></td>
+                                <td className="whitespace-nowrap">
+                                    {job.applicantsCount || 0} / {limitOf(job)}
+                                    {isFull(job) && <span className="badge badge-warning badge-sm ml-2">Full</span>}
+                                </td>
                                 <td>
                                     <button className="btn btn-sm btn-error btn-outline" onClick={() => deleteJob(job)}><FaTrash /> Delete</button>
                                 </td>

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '../../utils/format';
 import JobForm from './JobForm';
+import { waitingApproval } from '../../utils/approval';
 
 const AddJob = () => {
     const { user } = useAuth();
@@ -25,6 +26,9 @@ const AddJob = () => {
 
     // what the recruiter saved in the profile is filled in already
     const start = { company: user.profile?.company, hr_name: user.displayName };
+
+    // the notice above the page explains why
+    if (waitingApproval(user)) return <p className="text-center my-16">Posting jobs opens after your account is approved.</p>;
 
     return (
         <div>

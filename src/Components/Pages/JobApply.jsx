@@ -7,7 +7,8 @@ import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { toast } from '../../utils/format';
 import { LINK_RULES } from '../../utils/links';
 import { readResume } from '../../utils/resumeFile';
-import { isClosed } from '../../utils/deadline';
+import { isFull, isJobClosed } from '../../utils/deadline';
+import useAuth from '../../Hooks/useAuth';
 import { publicApi } from '../../api/client';
 import useMyApplications from '../../Hooks/useMyApplications';
 import ListState from '../Shared/ListState';
@@ -79,7 +80,11 @@ const JobApply = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const axiosSecure = useAxiosSecure();
-    const [links, setLinks] = useState({ linkedin: '', github: '' });
+    const { user } = useAuth();
+    // filled in from the profile; still editable
+    const [links, setLinks] = useState({ linkedin: user.profile?.linkedin || '', github: user.profile?.github || '' });
+    const savedName = user.profile?.resumeName;
+    const [useSaved, setUseSaved] = useState(!!savedName);
     const [resume, setResume] = useState(null);
     const [sending, setSending] = useState(false);
     const queryClient = useQueryClient();
@@ -88,7 +93,7 @@ const JobApply = () => {
     const mine = useMyApplications();
     const applied = !!mine.data?.some(application => application.jobId === id);
 
-    const allValid = !!resume && Object.entries(links).every(([name, value]) => LINK_RULES[name].test(value));
+    const allValid = (useSaved || !!resume) && Object.entries(links).every(([name, value]) => LINK_RULES[name].test(value));
     const handleChange = (name, value) => setLinks(previous => ({ ...previous, [name]: value }));
 
     const submitApplication = async (e) => {
@@ -96,7 +101,7 @@ const JobApply = () => {
         if (!allValid) return;
         setSending(true);
         try {
-            await axiosSecure.post('/job-applications', { jobId: id, ...links, resume });
+            await axiosSecure.post('/job-applications', { jobId: id, ...links, ...(useSaved ? { useSaved } : { resume }) });
             Swal.fire(toast('success', 'Your application has been submitted'));
             navigate('/dashboard/myApplications');
             queryClient.invalidateQueries({ queryKey: ['my-applications'] });
@@ -109,8 +114,8 @@ const JobApply = () => {
     if (job.isPending || mine.isLoading || job.isError) {
         return <ListState isPending={job.isPending || mine.isLoading} isError={job.isError} />;
     }
-    if (applied || isClosed(job.data.applicationDeadline)) {
-        return <div className="max-w-xl mx-auto my-16"><ApplyBlocked applied={applied} /></div>;
+    if (applied || isJobClosed(job.data) || isFull(job.data)) {
+        return <div className="max-w-xl mx-auto my-16"><ApplyBlocked applied={applied} full={!isJobClosed(job.data)} /></div>;
     }
 
     return (
@@ -119,7 +124,14 @@ const JobApply = () => {
             <div className="card-body">
                 <form onSubmit={submitApplication} className="fieldset">
                     {Object.keys(LINK_RULES).map(name => <LinkField key={name} name={name} value={links[name]} onChange={handleChange} />)}
-                    <ResumeField onChange={setResume} />
+                    {savedName && (
+                        <label className="flex items-center gap-2 mt-2">
+                            <input type="checkbox" className="checkbox checkbox-sm" checked={useSaved}
+                                onChange={e => { setUseSaved(e.target.checked); setResume(null); }} />
+                            <span className="break-all">Use my saved resume: {savedName}</span>
+                        </label>
+                    )}
+                    {!useSaved && <ResumeField onChange={setResume} />}
                     <button disabled={!allValid || sending} className="btn btn-neutral mt-4">Apply</button>
                 </form>
             </div>

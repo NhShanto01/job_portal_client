@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import Swal from 'sweetalert2';
 import { toLogo } from '../../utils/image';
-import { CATEGORIES, getNumber, toast } from '../../utils/format';
-import { isClosed, today } from '../../utils/deadline';
+import { CATEGORIES, getNumber, JOB_TYPES, toast } from '../../utils/format';
+import { isClosed, limitOf, today } from '../../utils/deadline';
 
-const JOB_TYPES = ['Full-Time', 'Intern', 'Remote', 'Hybrid'];
 const CURRENCIES = ['BDT', 'USD', 'EUR', 'INR'];
 
 // an older job may hold a value that is no longer in the list: keep it selectable
@@ -37,6 +36,7 @@ const JobForm = ({ job = {}, hrEmail, submitLabel, onSubmit }) => {
         const { min, max, currency: money, ...values } = Object.fromEntries(new FormData(form));
         delete values.logo;
         delete values.hr_email;
+        values.applicantLimit = Number(values.applicantLimit);
         values.salaryRange = { min: Number(min), max: Number(max), currency: money };
         values.requirements = values.requirements.split('\n');
         values.responsibilities = values.responsibilities.split('\n');
@@ -90,6 +90,8 @@ const JobForm = ({ job = {}, hrEmail, submitLabel, onSubmit }) => {
                     </fieldset>
                     {/* an already passed date may stay while other details are edited */}
                     {input('applicationDeadline', 'Application Deadline', { type: 'date', min: isClosed(job.applicationDeadline) ? undefined : today() })}
+                    {input('applicantLimit', 'Applicant Limit (no more applications after this many)',
+                        { type: 'number', min: 1, max: 10000, step: 1, defaultValue: limitOf(job) })}
                     {input('location', 'Job Location')}
                     {input('hr_name', 'Company HR Name')}
                     {input('hr_email', 'Company HR Email', { type: 'email', defaultValue: hrEmail, readOnly: true })}

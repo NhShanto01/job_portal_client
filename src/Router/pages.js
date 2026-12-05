@@ -20,3 +20,9 @@ export const MyApplications = lazy(() => import('../Components/Pages/MyApplicati
 export const AddJob = lazy(() => import('../Components/Pages/AddJob'));
 export const EditJob = lazy(() => import('../Components/Pages/EditJob'));
 export const MyPostedJobs = lazy(() => import('../Components/Pages/MyPostedJobs'));
+export const Overview = lazy(() => import('../Components/Dashboard/Overview'));
+export const Recruiters = lazy(() => import('../Components/Dashboard/Recruiters'));
+export const Reports = lazy(() => import('../Components/Dashboard/Reports'));
+export const ManageBlogs = lazy(() => import('../Components/Dashboard/ManageBlogs'));
+export const CompanyPage = lazy(() => import('../Components/Pages/CompanyPage'));
+export const Recommended = lazy(() => import('../Components/Dashboard/Recommended'));

@@ -5,6 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Job Finder</title>
+    <!-- applies the saved theme before the first paint -->
+    <script>
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem('theme'); } catch (e) { /* storage may be blocked */ }
+        document.documentElement.dataset.theme = theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
     <!-- <title>Bekar Barta</title> -->
   </head>
   <body>

@@ -3,17 +3,19 @@ import { Link } from 'react-router-dom';
 import { FaBell } from 'react-icons/fa';
 import useAuth from '../../Hooks/useAuth';
 import { secureApi } from '../../api/client';
+import { useLive } from '../../api/socket';
 
 const NotificationBell = () => {
     const { user } = useAuth();
     const queryClient = useQueryClient();
+    const live = useLive();
     const key = ['notifications', user?.email];
     const enabled = !!user?.role && !user.needsVerification;
     const { data } = useQuery({
         queryKey: key,
         queryFn: async () => (await secureApi.get('/notifications')).data,
         enabled,
-        refetchInterval: 30000,
+        refetchInterval: live ? 120000 : 30000,
         retry: false,
     });
 

@@ -56,6 +56,12 @@ const AuthProvider = ({ children }) => {
         setUser(previous => ({ ...previous, needsVerification: data.needsVerification }));
         return !data.needsVerification;
     }, []);
+    // picks up changes made elsewhere, such as an admin's approval
+    const refreshProfile = useCallback(async () => {
+        const { data } = await secureApi.post('/users', {});
+        setUser(previous => ({ ...previous, profile: data.user, needsVerification: data.needsVerification }));
+        return data.user;
+    }, []);
     const logOutUser = useCallback(() => signOut(auth), []);
 
     const updateAccount = useCallback(async (changes) => {
@@ -106,7 +112,7 @@ const AuthProvider = ({ children }) => {
         return unsubscribe;
     }, []);
 
-    const authInfo = { user, loading, createUser, loginUser, loginWithGoogle, resetPassword, logOutUser, updateAccount, resendVerification, checkVerification };
+    const authInfo = { user, loading, createUser, loginUser, loginWithGoogle, resetPassword, logOutUser, updateAccount, resendVerification, checkVerification, refreshProfile };
 
     return (
         <AuthContext.Provider value={authInfo}>

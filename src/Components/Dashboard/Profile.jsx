@@ -5,6 +5,9 @@ import Avatar from '../Shared/Avatar';
 import ProfileForm from './ProfileForm';
 import { fieldsFor } from './profileFields';
 import { splitList } from '../../utils/text';
+import SavedResume from './SavedResume';
+import { Link } from 'react-router-dom';
+import { companyLink } from '../../utils/company';
 
 const Detail = ({ field, value }) => {
     let content = value;
@@ -39,6 +42,7 @@ const Profile = () => {
                         {profile.headline && <p className="font-medium">{profile.headline}</p>}
                         <p className="text-gray-600">{user.email}</p>
                         <p className="text-gray-600">User Role: {user.role}</p>
+                        {user.role === 'Recruiter' && profile.company && <Link to={companyLink(profile.company)} className="link link-primary">View company page</Link>}
                     </div>
                     {!editing && (
                         // without the server there is nothing to save to
@@ -52,6 +56,7 @@ const Profile = () => {
                             .map(field => <Detail key={field.key} field={field} value={profile[field.key]} />)}
                     </dl>
                 )}
+                {user.role === 'Candidate' && <SavedResume />}
             </div>
         </div>
     );

@@ -22,6 +22,8 @@ const BY_ROLE = {
         { key: 'company', label: 'Company name', max: 100 },
         { key: 'designation', label: 'Designation', max: 100 },
         { key: 'website', label: 'Company website', max: 200, link: website },
+        { key: 'companyAddress', label: 'Company address', max: 200, wide: true },
+        { key: 'companyAbout', label: 'About the company (shown on the company page)', max: 2000, area: true, wide: true },
     ],
 };
 

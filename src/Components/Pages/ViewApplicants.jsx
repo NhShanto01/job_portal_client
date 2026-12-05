@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { FaDownload } from 'react-icons/fa';
+import ChatBox from '../Shared/ChatBox';
+import ChatButton from '../Shared/ChatButton';
+import useUnreadMessages from '../../Hooks/useUnreadMessages';
+import { downloadCsv } from '../../utils/csv';
+import { timeline } from '../../utils/timeline';
 import Swal from 'sweetalert2';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import ListState from '../Shared/ListState';
@@ -24,11 +30,22 @@ const ViewApplicants = () => {
         retry: false,
     });
 
+    const unread = useUnreadMessages();
+    const [params, setParams] = useSearchParams();
+    const chat = applications.find(application => application._id === params.get('chat'));
     const query = term.trim().toLowerCase();
     const shown = applications.filter(application =>
         (filter === 'All' || (application.status || 'New') === filter) &&
         [application.applicantEmail, ...Object.values(application.applicant || {}).filter(v => !v.startsWith('data:'))]
             .some(value => value.toLowerCase().includes(query)));
+
+    const handleExport = () => downloadCsv('applicants.csv',
+        ['Name', 'Email', 'Phone', 'Title', 'Degree', 'Skills', 'Status', 'Interview', 'LinkedIn', 'GitHub', 'Applied on'],
+        shown.map(a => [
+            a.applicant?.name, a.applicantEmail, a.applicant?.phone, a.applicant?.headline, a.applicant?.degree, a.applicant?.skills,
+            a.status || 'New', a.interview ? `${a.interview.at.replace('T', ' ')} ${a.interview.note || ''}`.trim() : '',
+            a.linkedin, a.github, timeline(a)[0].at.slice(0, 10),
+        ]));
 
     const handleResume = async (application) => {
         try {
@@ -64,6 +81,7 @@ const ViewApplicants = () => {
                 <select className="select w-48" aria-label="Filter by status" value={filter} onChange={e => setFilter(e.target.value)}>
                     {['All', 'New', ...STATUSES].map(item => <option key={item}>{item}</option>)}
                 </select>
+                <button type="button" className="btn btn-outline" onClick={handleExport} disabled={!shown.length}><FaDownload /> Download CSV</button>
             </div>
             <ListState isPending={isPending} isError={isError} isEmpty={!shown.length}
                 emptyText={applications.length ? 'No applicant matches.' : 'No one has applied yet.'} />
@@ -95,6 +113,7 @@ const ViewApplicants = () => {
                                     </div>
                                 </div>
                                 <div className="w-full sm:w-56 space-y-2">
+                                    <ChatButton unread={unread[application._id]} onClick={() => setParams({ chat: application._id })} />
                                     <select aria-label={`Status of ${application.applicantEmail}`} value={application.status || ''}
                                         onChange={e => update(application, e.target.value)} className="select select-sm w-full">
                                         <option value="" disabled>New - change status</option>
@@ -117,6 +136,7 @@ const ViewApplicants = () => {
                     );
                 })}
             </ul>
+            {chat && <ChatBox key={chat._id} applicationId={chat._id} title={chat.applicant?.name || chat.applicantEmail} onClose={() => setParams({}, { replace: true })} />}
         </div>
     );
 };

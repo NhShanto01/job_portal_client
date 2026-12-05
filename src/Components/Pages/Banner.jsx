@@ -5,8 +5,7 @@ import team1 from '../../assets/team/team-1.jpg';
 import team2 from '../../assets/team/team-2.jpg';
 import { Link, useNavigate } from 'react-router-dom';
 import { CATEGORIES } from '../../utils/format';
-import useList from '../../Hooks/useList';
-import { isClosed } from '../../utils/deadline';
+import useJobSearch from '../../Hooks/useJobSearch';
 
 const POPULAR = ['Designer', 'Developer', 'Engineer', 'React', 'Marketing'];
 
@@ -15,8 +14,7 @@ const Banner = () => {
     const [location, setLocation] = useState('');
     const [keyword, setKeyword] = useState('');
     const navigate = useNavigate();
-    const { data: jobs } = useList('/jobs');
-    const open = jobs.filter(job => !isClosed(job.applicationDeadline)).length;
+    const { total: open } = useJobSearch({ page: 1, limit: 1 });
 
     const handleSearch = (e) => {
         e.preventDefault();

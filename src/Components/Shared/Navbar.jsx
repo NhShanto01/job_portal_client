@@ -5,6 +5,7 @@ import logo from '../../assets/job-logo.png'
 import { IoMdExit } from 'react-icons/io';
 import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
+import ThemeToggle from './ThemeToggle';
 
 const Navbar = () => {
 
@@ -38,7 +39,7 @@ const Navbar = () => {
 
     return (
         <div className="navbar bg-base-100 shadow-sm">
-            <div className="navbar-start">
+            <div className="navbar-start w-auto lg:w-1/2">
                 <div className="dropdown">
                     <div tabIndex={0} role="button" className="btn btn-ghost lg:hidden">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"> <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h8m-8 6h16" /> </svg>
@@ -49,9 +50,9 @@ const Navbar = () => {
                         {links}
                     </ul>
                 </div>
-                <Link to="/" className="btn btn-ghost text-xl">
-                    <img src={logo} alt="Job Portal Logo" className="w-10 h-10 mr-2" />
-                    Job Finder
+                <Link to="/" className="btn btn-ghost text-xl px-2 sm:px-4" aria-label="Job Finder home">
+                    <img src={logo} alt="" className="w-10 h-10 sm:mr-2" />
+                    <span className="hidden sm:inline">Job Finder</span>
                 </Link>
             </div>
             <div className="navbar-center hidden lg:flex">
@@ -59,17 +60,18 @@ const Navbar = () => {
                     {links}
                 </ul>
             </div>
-            <div className="navbar-end">
+            <div className="navbar-end w-auto flex-1 lg:w-1/2 lg:flex-none">
+                <ThemeToggle />
                 {
                     user ? <>
                         <NotificationBell />
                         <Link to="/dashboard" title="Open dashboard"
                             className='flex items-center gap-2 mr-2 border-2 rounded-md p-1 hover:bg-blue-50'>
-                            <span className="hidden sm:inline font-bold max-w-40 truncate">{user.displayName || user.email}</span>
+                            <span className="hidden md:inline font-bold max-w-40 truncate">{user.displayName || user.email}</span>
                             <Avatar src={user.photoURL} name={user.displayName || user.email} />
                         </Link>
 
-                        <button onClick={handleLogout} className="btn btn-neutral">Logout
+                        <button onClick={handleLogout} className="btn btn-neutral px-3 sm:px-4" aria-label="Logout"><span className="hidden sm:inline">Logout</span>
                             <IoMdExit />
                         </button>
                     </> : <>

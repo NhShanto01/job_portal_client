@@ -29,3 +29,20 @@ export const toProfilePhoto = (file) => toSquare(file, Math.max);
 
 // a logo is shown whole
 export const toLogo = (file) => toSquare(file, Math.min);
+
+// a blog cover keeps its shape and is made at most 800 pixels wide
+export const toCover = async (file) => {
+    const image = await readImage(file);
+    const scale = Math.min(1, 800 / image.width, 800 / image.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const result = canvas.toDataURL('image/jpeg', 0.75);
+    // very detailed pictures are squeezed a bit more
+    return result.length < 440000 ? result : canvas.toDataURL('image/jpeg', 0.5);
+};

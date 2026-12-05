@@ -1,5 +1,50 @@
 @import "tailwindcss";
  @plugin "daisyui" {
-   themes: light --default;
+   themes: light --default, dark;
  }
 
+/* Many pages use fixed light colours. In dark mode they are swapped here.
+   The resume paper stays white, and so does anything marked keep-light. */
+[data-theme='dark'] :not(.resume-page, .resume-page *, .keep-light, .keep-light *) {
+    &.bg-white, &.bg-\[\#f9fbff\] { background-color: var(--color-base-200); }
+    &.bg-gray-50 { background-color: var(--color-base-200); }
+    &.bg-blue-50, &.hover\:bg-blue-50:hover, &.hover\:bg-blue-100:hover { background-color: #172a45; }
+    &.bg-blue-100, &.bg-blue-200 { background-color: #1e3a5f; }
+    &.bg-green-50 { background-color: #14332a; }
+    &.text-gray-800, &.text-gray-700 { color: #d7dce3; }
+    &.text-gray-600, &.text-gray-500 { color: #a8b0bd; }
+    &.text-gray-400 { color: #8a93a1; }
+    &.text-blue-900, &.text-blue-700, &.text-blue-600, &.text-blue-500 { color: #8ab8ff; }
+}
+
+[data-theme='dark'] .swal2-popup {
+    background: #1f242c;
+    color: #e5e7eb;
+}
+
+[data-theme='dark'] .swal2-title,
+[data-theme='dark'] .swal2-html-container,
+[data-theme='dark'] .swal2-input,
+[data-theme='dark'] .swal2-select,
+[data-theme='dark'] .swal2-textarea {
+    color: #e5e7eb;
+}
+
+[data-theme='dark'] .swal2-select option {
+    background: #1f242c;
+}
+
+/* single colour used by the charts, with its own step for the dark surface */
+:root { --chart: #2a78d6; }
+[data-theme='dark'] { --chart: #3987e5; }
+
+@media print {
+    :root, body { background: #fff !important; }
+}
+
+/* plain lines and borders are softened in dark mode; classes that name a border colour still win */
+@layer base {
+    [data-theme='dark'] :where(hr, .border, .border-b, .border-t):where(:not(.resume-page *, .keep-light *)) {
+        border-color: #3a424e;
+    }
+}

@@ -6,6 +6,7 @@ import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { toast } from '../../utils/format';
 import ListState from '../Shared/ListState';
 import JobForm from './JobForm';
+import { waitingApproval } from '../../utils/approval';
 
 const EditJob = () => {
     const { id } = useParams();
@@ -33,6 +34,8 @@ const EditJob = () => {
             Swal.fire(toast('error', error.response?.data?.message || 'Could not update the job'));
         }
     };
+
+    if (waitingApproval(user)) return <p className="text-center my-16">Editing jobs opens after your account is approved.</p>;
 
     return (
         <div>

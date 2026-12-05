@@ -23,6 +23,7 @@ const useDeleteJob = () => {
             queryClient.invalidateQueries({ queryKey: ['/jobs'] });
             queryClient.invalidateQueries({ queryKey: ['my-jobs'] });
             queryClient.invalidateQueries({ queryKey: ['admin-jobs'] });
+            queryClient.invalidateQueries({ queryKey: ['admin-reports'] });
             Swal.fire(toast('success', 'Job deleted'));
         } catch (error) {
             Swal.fire(toast('error', error.response?.data?.message || 'Could not delete the job'));

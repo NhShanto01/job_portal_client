@@ -2,12 +2,10 @@ import { Link } from 'react-router-dom';
 import JobCard from './JobCard';
 import Categories from './Categories';
 import ListState from '../Shared/ListState';
-import useList from '../../Hooks/useList';
-import { isClosed } from '../../utils/deadline';
+import useJobSearch from '../../Hooks/useJobSearch';
 
 const HotJobs = () => {
-    const { data: allJobs, isPending, isError } = useList('/jobs');
-    const jobs = allJobs.filter(job => !isClosed(job.applicationDeadline));
+    const { jobs, isPending, isError } = useJobSearch({ page: 1, limit: 6 });
 
     return (
         <div>
@@ -19,7 +17,7 @@ const HotJobs = () => {
             <Categories />
             <ListState isPending={isPending} isError={isError} isEmpty={!jobs.length} emptyText="No jobs posted yet." />
             <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7'>
-                {jobs.slice(0, 6).map(job => <JobCard key={job._id} job={job} />)}
+                {jobs.map(job => <JobCard key={job._id} job={job} />)}
             </div>
 
             <div className="text-center mt-6">
